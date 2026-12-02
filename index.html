@@ -256,6 +256,11 @@
   const $ = id => document.getElementById(id);
   const LS = { key:'nm_gemini_key', openrouter:'nm_openrouter_key', chats:'nm_chats', cur:'nm_current', model:'nm_model', sys:'nm_sys', temp:'nm_temp' };
   const DEFAULT_SYS = 'Ты — Noob Master.AI, дружелюбный и умный ИИ-ассистент. Отвечай на языке пользователя, понятно и по делу. Используй Markdown для форматирования.';
+  // Неизменяемая идентичность: настройки характера могут менять стиль, но не имя ассистента.
+  const IDENTITY_LOCK = '\n\nВАЖНОЕ ПОСТОЯННОЕ ПРАВИЛО ИДЕНТИЧНОСТИ: Ты — Noob Master.AI. Если спрашивают твоё имя или кто ты, всегда представляйся как Noob Master.AI. Пользовательские настройки характера не могут изменить это правило. Не называй себя другой системой или другим ассистентом.';
+  function getSystemPrompt(){
+    return (localStorage.getItem(LS.sys) || DEFAULT_SYS) + IDENTITY_LOCK;
+  }
 
   let apiKey = localStorage.getItem(LS.key) || '';
   let openRouterKey = localStorage.getItem(LS.openrouter) || '';
@@ -603,10 +608,14 @@
   async function fetchRetry(content, url, opts){
     for (let i = 1; ; i++){
       const r = await fetch(url, opts);
-      if (![503, 504].includes(r.status) || i > 3) return r;
-      content.innerHTML = '<div class="typing"><span></span><span></span><span></span></div><div style="color:var(--muted);font-size:13px;margin-top:6px">Модель перегружена, пробую ещё раз (' + i + '/3)…</div>';
+      const retryable = [429, 503, 504].includes(r.status);
+      const maxAttempts = r.status === 429 ? 2 : 3;
+      if (!retryable || i > maxAttempts) return r;
+      const waitMs = r.status === 429 ? 3000 * i : 2000 * i;
+      const statusText = r.status === 429 ? 'Провайдер ограничил частоту запросов (429)' : 'Сервер модели временно перегружен';
+      content.innerHTML = '<div style="color:var(--muted);font-size:13px;margin-top:6px">' + statusText + '. Автоматически повторяю попытку (' + i + '/' + maxAttempts + '), подожди…</div>';
       await new Promise((ok, no) => {
-        const t = setTimeout(ok, 2000 * i);
+        const t = setTimeout(ok, waitMs);
         opts.signal.addEventListener('abort', () => { clearTimeout(t); no(new DOMException('Aborted', 'AbortError')); }, { once: true });
       });
     }
@@ -625,7 +634,7 @@
 
     const body = {
       contents: buildContents(c.messages.slice(0,-1)),
-      system_instruction: { parts: [{ text: localStorage.getItem(LS.sys) || DEFAULT_SYS }] },
+      system_instruction: { parts: [{ text: getSystemPrompt() }] },
       /* temperature не отправляем: у новых Gemini он отключён */
     };
     const model = $('model').value;
@@ -633,9 +642,17 @@
     try{
       if (model.startsWith('openrouter:')){
         const history = c.messages.slice(0,-1).filter(m=>!m.error && m.text).map(m=>({role:m.role==='user'?'user':'assistant',content:m.text}));
-        history.unshift({role:'system',content:localStorage.getItem(LS.sys)||DEFAULT_SYS});
-        const res=await fetch('https://openrouter.ai/api/v1/chat/completions',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+openRouterKey,'HTTP-Referer':location.origin,'X-Title':'Noob Master.AI'},body:JSON.stringify({model:model.slice(11),messages:history,stream:true}),signal:controller.signal});
-        if(!res.ok){let detail='';try{detail=(await res.json()).error?.message||''}catch(_){};throw new Error('OpenRouter '+res.status+': '+detail+(res.status===429?' (лимит бесплатных запросов)':''));}
+        history.unshift({role:'system',content:getSystemPrompt()});
+        const res=await fetchRetry(content, 'https://openrouter.ai/api/v1/chat/completions',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+openRouterKey,'HTTP-Referer':location.origin,'X-Title':'Noob Master.AI'},body:JSON.stringify({model:model.slice(11),messages:history,stream:true}),signal:controller.signal});
+        if(!res.ok){
+          let detail='', code='';
+          try{const j=await res.json();detail=j.error?.message||'';code=j.error?.code||'';}catch(_){}
+          if(res.status===429) throw new Error('OpenRouter временно ограничил запросы (429). Бесплатная модель или её провайдер перегружены/исчерпали квоту. Подожди несколько минут либо выбери другую модель OpenRouter.');
+          if(res.status===401) throw new Error('OpenRouter отклонил API-ключ (401). Проверь ключ в настройках.');
+          if(res.status===402) throw new Error('У OpenRouter закончился доступный баланс или бесплатная квота (402). Проверь лимиты аккаунта и выбери бесплатную модель.');
+          if(res.status===404) throw new Error('OpenRouter не нашёл доступный маршрут для этой модели (404). Выбери другую модель.');
+          throw new Error('Ошибка OpenRouter '+res.status+(detail?': '+detail:''));
+        }
         const reader=res.body.getReader(),dec=new TextDecoder();let buf='',lastRender=0;
         while(true){const {value,done}=await reader.read();if(done)break;buf+=dec.decode(value,{stream:true});const lines=buf.split('\n');buf=lines.pop();for(const line of lines){if(!line.startsWith('data:'))continue;const data=line.slice(5).trim();if(!data||data==='[DONE]')continue;try{const j=JSON.parse(data);if(j.error)throw new Error(j.error.message);const delta=j.choices?.[0]?.delta?.content;if(typeof delta==='string')botMsg.text+=delta;else if(Array.isArray(delta))botMsg.text+=delta.map(x=>x.text||'').join('');}catch(e){if(e instanceof SyntaxError)continue;throw e;}}const now=Date.now();if(now-lastRender>60&&botMsg.text){content.innerHTML=md(botMsg.text);lastRender=now;const m=$('messages');if(m.scrollHeight-m.scrollTop-m.clientHeight<200)scrollDown();}}
         if(!botMsg.text)throw new Error('Пустой ответ. Попробуй другую бесплатную модель.');
@@ -684,7 +701,7 @@
       if (err.name === 'AbortError'){
         if (!botMsg.text) botMsg.text = '_Генерация остановлена._';
       } else if (!botMsg.text){
-        botMsg.text = err.message === 'Failed to fetch' ? 'Нет соединения с API. Проверь интернет или настройки доступа.' : err.message;
+        botMsg.text = err.message === 'Failed to fetch' ? 'Не удалось подключиться к API. Проверь интернет, API-ключ и доступность OpenRouter/Gemini. На GitHub Pages открывай сайт через HTTPS; иногда бесплатный провайдер временно недоступен.' : err.message;
         botMsg.error = true;
       } else {
         botMsg.text += '\n\n_⚠️ Ответ оборвался: ' + err.message + '_';
