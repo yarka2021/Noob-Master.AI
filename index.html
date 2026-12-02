@@ -206,7 +206,7 @@
 <!-- Key modal -->
 <div class="overlay" id="keyModal">
   <div class="modal">
-    <h3>🔑 Ключ Gemini API</h3>
+    <h3>🔑 API-ключи</h3>
     <p>Вставь свой ключ GEMINI, чтобы Noob Master.AI заработал. Получить бесплатно можно в
       <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener">Google AI Studio</a>.
       Ключ хранится только в твоём браузере.</p>
@@ -216,10 +216,17 @@
     </div>
     <div class="msg-status" id="keyStatus"></div>
     <div class="btns">
-      <button class="btn danger" id="clearKey">Удалить</button>
+      <button class="btn danger" id="clearKey">Удалить Gemini</button>
       <button class="btn ghost" id="testKey">Проверить</button>
-      <button class="btn primary" id="saveKey">Сохранить</button>
+      <button class="btn primary" id="saveKey">Сохранить Gemini</button>
     </div>
+    <hr style="border:0;border-top:1px solid var(--border);margin:18px 0">
+    <h3>Бесплатные модели без Puter</h3>
+    <p>Создай бесплатный API-ключ OpenRouter. Для бесплатных моделей покупка кредитов и банковская карта не нужны; действует дневной лимит.</p>
+    <p><a href="https://openrouter.ai/keys" target="_blank" rel="noopener">Получить ключ OpenRouter</a></p>
+    <div class="field"><input type="password" id="openRouterInput" placeholder="sk-or-v1-..." autocomplete="off"></div>
+    <div class="msg-status" id="openRouterStatus"></div>
+    <div class="btns"><button class="btn danger" id="clearOpenRouter">Удалить ключ</button><button class="btn ghost" id="testOpenRouter">Проверить</button><button class="btn primary" id="saveOpenRouter">Сохранить</button></div>
   </div>
 </div>
 
@@ -244,38 +251,38 @@
 <script>
 (() => {
   const $ = id => document.getElementById(id);
-  const LS = { key:'nm_gemini_key', chats:'nm_chats', cur:'nm_current', model:'nm_model', sys:'nm_sys', temp:'nm_temp' };
+  const LS = { key:'nm_gemini_key', openrouter:'nm_openrouter_key', chats:'nm_chats', cur:'nm_current', model:'nm_model', sys:'nm_sys', temp:'nm_temp' };
   const DEFAULT_SYS = 'Ты — Noob Master.AI, дружелюбный и умный ИИ-ассистент. Отвечай на языке пользователя, понятно и по делу. Используй Markdown для форматирования.';
 
   let apiKey = localStorage.getItem(LS.key) || '';
+  let openRouterKey = localStorage.getItem(LS.openrouter) || '';
   let chats; try { chats = JSON.parse(localStorage.getItem(LS.chats) || '[]'); } catch (_) { chats = []; }
   let currentId = localStorage.getItem(LS.cur) || null;
   let attachments = [];
   let busy = false;
   let controller = null;
 
-  const PUTER = [['openai/gpt-5.4-nano', 'GPT-5.4 Nano'], ['openai/gpt-5.5', 'GPT-5.5'], ['anthropic/claude-sonnet-5-5', 'Claude Sonnet 5.5'], ['google/gemini-3.1-pro-preview', 'Gemini 3.1 Pro'], ['x-ai/grok-4.7', 'Grok 4.7']];
-  let puterP;
-  const loadPuter = () => puterP || (puterP = new Promise((ok, no) => {
-    if (window.puter) return ok(window.puter);
-    const sc = document.createElement('script'); sc.src = 'https://js.puter.com/v2/';
-    sc.onload = () => ok(window.puter);
-    sc.onerror = () => { puterP = null; no(new Error('Не удалось загрузить Puter. Проверь интернет.')); };
-    document.head.appendChild(sc);
-  }));
   const FALLBACK = ['gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.5-flash-lite'];
   const nice = id => id.split('-').map(w => /^\d/.test(w) ? w : w[0].toUpperCase() + w.slice(1)).join(' ');
   function fillModels(list){
     const sel = $('model'), saved = localStorage.getItem(LS.model);
     sel.innerHTML = '';
     const g1 = document.createElement('optgroup'), g2 = document.createElement('optgroup');
-    g1.label = 'Gemini (нужен ключ)'; g2.label = 'Бесплатно, без ключа (Puter)';
+    g1.label = 'Gemini (Google AI Studio)'; g2.label = 'Бесплатные модели OpenRouter';
     list.forEach(m => g1.appendChild(new Option(m.name, m.id)));
-    PUTER.forEach(m => g2.appendChild(new Option(m[1], 'puter:' + m[0])));
+    const free = [
+      ['openrouter/free','Автовыбор бесплатной модели'],
+      ['nvidia/nemotron-3-ultra:free','Nemotron 3 Ultra · Free'],
+      ['baidu/ernie-5.5-flash-preview:free','ERNIE Flash Preview · Free'],
+      ['nvidia/nemotron-3.5-super-vl:free','Nemotron Super VL · Free'],
+      ['google/gemma-4-26b-a4b:free','Gemma 4 26B · Free']
+    ];
+    free.forEach(m => g2.appendChild(new Option(m[1], 'openrouter:' + m[0])));
     sel.append(g1, g2);
     const def = list.find(m => /flash/.test(m.id) && !/lite/.test(m.id)) || list[0];
-    const all = list.map(m => m.id).concat(PUTER.map(m => 'puter:' + m[0]));
-    sel.value = all.includes(saved) ? saved : (apiKey ? def.id : 'puter:' + PUTER[0][0]);
+    const freeValues = free.map(m => 'openrouter:' + m[0]);
+    const all = list.map(m => m.id).concat(freeValues);
+    sel.value = all.includes(saved) ? saved : (apiKey ? def.id : freeValues[0]);
     localStorage.setItem(LS.model, sel.value);
   }
   fillModels(FALLBACK.map(id => ({ id, name: nice(id) })));
@@ -346,8 +353,8 @@
 
   /* ---------- Key ---------- */
   function updateKeyUI(){
-    $('keyDot').classList.toggle('on', !!apiKey);
-    $('keyText').textContent = apiKey ? 'Ключ подключён ••••' + apiKey.slice(-4) : 'Ключ не указан';
+    $('keyDot').classList.toggle('on', !!(apiKey || openRouterKey));
+    $('keyText').textContent = openRouterKey ? 'OpenRouter ••••' + openRouterKey.slice(-4) : (apiKey ? 'Gemini ••••' + apiKey.slice(-4) : 'Ключи не указаны');
   }
   async function loadModels(){
     if (!apiKey) return;
@@ -365,7 +372,10 @@
       if (list.length) fillModels(list);
     }catch(_){}
   }
-  function openKey(){ $('keyInput').value = apiKey; $('keyStatus').textContent=''; $('keyModal').classList.add('show'); setTimeout(()=>$('keyInput').focus(),50); }
+  function openKey(){ $('keyInput').value = apiKey; $('keyStatus').textContent=''; $('openRouterInput').value=openRouterKey; $('openRouterStatus').textContent=''; $('keyModal').classList.add('show'); setTimeout(()=>$('keyInput').focus(),50); }
+  $('saveOpenRouter').onclick = () => { const k=$('openRouterInput').value.trim(); if(!k){$('openRouterStatus').innerHTML='<span style="color:var(--danger)">Вставь API-ключ</span>';return;} openRouterKey=k; localStorage.setItem(LS.openrouter,k); updateKeyUI(); $('openRouterStatus').innerHTML='<span style="color:var(--ok)">Ключ сохранён в этом браузере</span>'; toast('OpenRouter подключён'); };
+  $('clearOpenRouter').onclick = () => {openRouterKey='';localStorage.removeItem(LS.openrouter);$('openRouterInput').value='';updateKeyUI();$('openRouterStatus').textContent='Ключ удалён';};
+  $('testOpenRouter').onclick = async () => {const k=$('openRouterInput').value.trim(), st=$('openRouterStatus');if(!k){st.textContent='Вставь API-ключ';return;}st.textContent='Проверяю ключ…';try{const r=await fetch('https://openrouter.ai/api/v1/models',{headers:{Authorization:'Bearer '+k}});st.innerHTML=r.ok?'<span style="color:var(--ok)">✓ Ключ работает</span>':`<span style="color:var(--danger)">Ключ не принят (${r.status})</span>`;}catch(_){st.textContent='Нет соединения';}};
   $('openKey').onclick = openKey;
   $('toggleKey').onclick = () => { const i=$('keyInput'); i.type = i.type==='password' ? 'text' : 'password'; };
   $('saveKey').onclick = () => {
@@ -424,8 +434,8 @@
       <div class="welcome">
         <div class="big-logo">🤖</div>
         <h2>Привет! Я <span>Noob Master.AI</span></h2>
-        <p>${apiKey ? 'Задай любой вопрос — от новичка до мастера за пару сообщений.' : 'Бесплатные модели (Puter) работают без ключа. Для Gemini нужен ключ 🔑'}</p>
-        ${apiKey ? '' : '<button class="btn primary" id="wKey" style="margin-bottom:28px">🔑 Указать ключ GEMINI</button>'}
+        <p>${apiKey || openRouterKey ? 'Задай любой вопрос — от новичка до мастера за пару сообщений.' : 'Бесплатные модели OpenRouter доступны без банковской карты. Нужен API-ключ 🔑'}</p>
+        ${apiKey ? '' : '<button class="btn primary" id="wKey" style="margin-bottom:28px">🔑 Указать API-ключ</button>'}
         <div class="suggest">
           <button data-q="Объясни, как работает нейросеть, простыми словами"><b>🧠 Как работает ИИ?</b><small>Простыми словами</small></button>
           <button data-q="Напиши код игры «Змейка» на HTML и JavaScript в одном файле"><b>🐍 Игра «Змейка»</b><small>Код на HTML + JS</small></button>
@@ -586,27 +596,14 @@
     const model = $('model').value;
 
     try{
-      if (model.startsWith('puter:')){
-        try{
-          const msgs = [{ role:'system', content: localStorage.getItem(LS.sys) || DEFAULT_SYS }]
-            .concat(c.messages.slice(0, -1).filter(m => !m.error && m.text).map(m => ({ role: m.role === 'user' ? 'user' : 'assistant', content: m.text })));
-          const puter = await loadPuter();
-          const stream = await puter.ai.chat(msgs, { model: model.slice(6), stream: true });
-          let last = 0;
-          for await (const part of stream){
-            if (controller.signal.aborted) break;
-            if (part && part.text){
-              botMsg.text += part.text;
-              const now = Date.now();
-              if (now - last > 60){ content.innerHTML = md(botMsg.text); last = now; const mm = $('messages'); if (mm.scrollHeight - mm.scrollTop - mm.clientHeight < 200) scrollDown(); }
-            }
-          }
-          if (controller.signal.aborted && !botMsg.text) botMsg.text = '_Генерация остановлена._';
-          if (!botMsg.text) throw new Error('Пустой ответ от модели. Попробуй ещё раз или выбери другую.');
-        }catch(e){
-          if (e instanceof Error) throw e;
-          throw new Error((e && (e.message || (e.error && e.error.message))) || 'Нужно войти в аккаунт Puter (бесплатно): появится окно входа. Разреши всплывающие окна и попробуй снова.');
-        }
+      if (model.startsWith('openrouter:')){
+        const history = c.messages.slice(0,-1).filter(m=>!m.error && m.text).map(m=>({role:m.role==='user'?'user':'assistant',content:m.text}));
+        history.unshift({role:'system',content:localStorage.getItem(LS.sys)||DEFAULT_SYS});
+        const res=await fetch('https://openrouter.ai/api/v1/chat/completions',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+openRouterKey,'HTTP-Referer':location.origin,'X-Title':'Noob Master.AI'},body:JSON.stringify({model:model.slice(11),messages:history,stream:true}),signal:controller.signal});
+        if(!res.ok){let detail='';try{detail=(await res.json()).error?.message||''}catch(_){};throw new Error('OpenRouter '+res.status+': '+detail+(res.status===429?' (лимит бесплатных запросов)':''));}
+        const reader=res.body.getReader(),dec=new TextDecoder();let buf='',lastRender=0;
+        while(true){const {value,done}=await reader.read();if(done)break;buf+=dec.decode(value,{stream:true});const lines=buf.split('\n');buf=lines.pop();for(const line of lines){if(!line.startsWith('data:'))continue;const data=line.slice(5).trim();if(!data||data==='[DONE]')continue;try{const j=JSON.parse(data);if(j.error)throw new Error(j.error.message);const delta=j.choices?.[0]?.delta?.content;if(typeof delta==='string')botMsg.text+=delta;else if(Array.isArray(delta))botMsg.text+=delta.map(x=>x.text||'').join('');}catch(e){if(e instanceof SyntaxError)continue;throw e;}}const now=Date.now();if(now-lastRender>60&&botMsg.text){content.innerHTML=md(botMsg.text);lastRender=now;const m=$('messages');if(m.scrollHeight-m.scrollTop-m.clientHeight<200)scrollDown();}}
+        if(!botMsg.text)throw new Error('Пустой ответ. Попробуй другую бесплатную модель.');
         return;
       }
       const res = await fetchRetry(content, `https://generativelanguage.googleapis.com/v1beta/models/${model}:streamGenerateContent?alt=sse`, {
@@ -652,7 +649,7 @@
       if (err.name === 'AbortError'){
         if (!botMsg.text) botMsg.text = '_Генерация остановлена._';
       } else if (!botMsg.text){
-        botMsg.text = err.message === 'Failed to fetch' ? 'Нет соединения с сервером Gemini. Проверь интернет.' : err.message;
+        botMsg.text = err.message === 'Failed to fetch' ? 'Нет соединения с API. Проверь интернет или настройки доступа.' : err.message;
         botMsg.error = true;
       } else {
         botMsg.text += '\n\n_⚠️ Ответ оборвался: ' + err.message + '_';
@@ -666,8 +663,10 @@
     if (busy) return;
     const text = inp.value.trim();
     if (!text && !attachments.length) return;
-    if (!apiKey && !$('model').value.startsWith('puter:')){ openKey(); toast('Для Gemini нужен ключ — или выбери бесплатную модель'); return; }
-    if (attachments.length && $('model').value.startsWith('puter:')){ toast('В бесплатных моделях картинки не поддерживаются — выбери Gemini'); return; }
+    const selectedModel = $('model').value;
+    if (selectedModel.startsWith('openrouter:') && !openRouterKey){ openKey(); toast('Добавь бесплатный API-ключ OpenRouter в настройках'); return; }
+    if (!selectedModel.startsWith('openrouter:') && !apiKey){ openKey(); toast('Для Gemini нужен API-ключ Google AI Studio'); return; }
+    if (selectedModel.startsWith('openrouter:') && attachments.length){ toast('Изображения в этой версии отправляются через Gemini — выбери Gemini'); return; }
     let c = cur();
     if (!c){
       c = { id: uid(), title: (text || 'Изображение').slice(0,40), messages: [] };
