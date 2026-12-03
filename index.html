@@ -335,7 +335,14 @@
      «Войти через Google» сразу заработает у всех посетителей. Пример:
      const FIREBASE_CONFIG = { apiKey:"...", authDomain:"....firebaseapp.com", projectId:"...", appId:"..." };
      Если оставить null, конфиг можно вставить в ⚙️ Настройки прямо на сайте. */
-  const FIREBASE_CONFIG = null;
+  const FIREBASE_CONFIG = {
+    apiKey: "AIzaSyAbHKJ0dpOwBOOoU0W5TbsCIvOLNPAQlT0",
+    authDomain: "noob-master-ai.firebaseapp.com",
+    projectId: "noob-master-ai",
+    storageBucket: "noob-master-ai.firebasestorage.app",
+    messagingSenderId: "56775095381",
+    appId: "1:56775095381:web:b51e0164c0894ae3ed50dc"
+  };
 
   const $ = id => document.getElementById(id);
   const LS = { key:'nm_gemini_key', openrouter:'nm_openrouter_key', openai:'nm_openai_key', chats:'nm_chats', cur:'nm_current', model:'nm_model', sys:'nm_sys', temp:'nm_temp', fb:'nm_fb_config', owner:'nm_owner' };
