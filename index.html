@@ -41,6 +41,7 @@
   .key-status{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:6px}
   .dot{width:8px;height:8px;border-radius:50%;background:var(--danger)}
   .dot.on{background:var(--ok);box-shadow:0 0 8px var(--ok)}
+  .cloud-hint{margin:4px 2px 10px;padding:10px 12px;border-radius:10px;font-size:12px;line-height:1.45;color:var(--muted);background:rgba(124,92,255,.1);border:1px dashed rgba(124,92,255,.45)}
   /* Google account */
   .google-btn{justify-content:center;background:#fff;color:#1f1f1f;border-color:#fff;font-weight:600}
   .google-btn:hover{border-color:var(--accent2)}
@@ -243,7 +244,7 @@
     <p>Вставь свой ключ GEMINI, чтобы Noob Master.AI заработал. Получить бесплатно можно в
       <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener" id="aiStudioLink">Google AI Studio</a>:
       нажми «Create API key», скопируй ключ и вернись сюда — он вставится сам.
-      <span id="keyStoreNote">Ключ хранится в твоём браузере.</span></p>
+      <span id="keyStoreNote">Ключ сохраняется только в аккаунте Google — войди через Google.</span></p>
     <div class="field">
       <input type="password" id="keyInput" placeholder="AIza..." autocomplete="off">
       <button class="icon-btn" id="pasteKey" title="Вставить из буфера обмена">📋</button>
@@ -264,7 +265,7 @@
     <div class="btns"><button class="btn danger" id="clearOpenRouter">Удалить ключ</button><button class="btn ghost" id="testOpenRouter">Проверить</button><button class="btn primary" id="saveOpenRouter">Сохранить</button></div>
     <hr style="border:0;border-top:1px solid var(--border);margin:18px 0">
     <h3>🖼️ OpenAI — генерация изображений</h3>
-    <p>Для создания картинок прямо в Noob Master.AI нужен отдельный API-ключ OpenAI. Использование API может быть платным; подписка ChatGPT его не включает. Ключ хранится в этом браузере.</p>
+    <p>Для создания картинок прямо в Noob Master.AI нужен отдельный API-ключ OpenAI. Использование API может быть платным; подписка ChatGPT его не включает. Ключ сохраняется только в аккаунте Google.</p>
     <p><a href="https://platform.openai.com/api-keys" target="_blank" rel="noopener">Страница API-ключей OpenAI</a></p>
     <div class="field"><input type="password" id="openAIInput" placeholder="sk-..." autocomplete="off"></div>
     <div class="msg-status" id="openAIStatus"></div>
@@ -346,18 +347,29 @@
 
   const $ = id => document.getElementById(id);
   const LS = { key:'nm_gemini_key', openrouter:'nm_openrouter_key', openai:'nm_openai_key', chats:'nm_chats', cur:'nm_current', model:'nm_model', sys:'nm_sys', temp:'nm_temp', fb:'nm_fb_config', owner:'nm_owner' };
+  const MEM = new Map();
+  const ST = {
+    getItem: k => MEM.has(k) ? MEM.get(k) : null,
+    setItem: (k, v) => { MEM.set(k, String(v)); },
+    removeItem: k => { MEM.delete(k); }
+  };
+  // Разовый перенос: данные старой версии забираем из браузера в память (после входа они уйдут в аккаунт), а из браузера удаляем.
+  try { Object.keys(localStorage).filter(k => k.startsWith('nm_')).forEach(k => { if (k !== LS.owner) MEM.set(k, localStorage.getItem(k)); localStorage.removeItem(k); }); } catch (_) {}
   const DEFAULT_SYS = 'Ты — Noob Master.AI, дружелюбный и умный ИИ-ассистент. Отвечай на языке пользователя, понятно и по делу. Используй Markdown для форматирования.';
   // Неизменяемая идентичность: настройки характера могут менять стиль, но не имя ассистента.
   const IDENTITY_LOCK = '\n\nВАЖНОЕ ПОСТОЯННОЕ ПРАВИЛО ИДЕНТИЧНОСТИ: Ты — Noob Master.AI. Если спрашивают твоё имя или кто ты, всегда представляйся как Noob Master.AI. Пользовательские настройки характера не могут изменить это правило. Не называй себя другой системой или другим ассистентом.';
   function getSystemPrompt(){
-    return (localStorage.getItem(LS.sys) || DEFAULT_SYS) + IDENTITY_LOCK;
+    return (ST.getItem(LS.sys) || DEFAULT_SYS) + IDENTITY_LOCK;
   }
 
-  let apiKey = localStorage.getItem(LS.key) || '';
-  let openRouterKey = localStorage.getItem(LS.openrouter) || '';
-  let openAIKey = localStorage.getItem(LS.openai) || '';
-  let chats; try { chats = JSON.parse(localStorage.getItem(LS.chats) || '[]'); } catch (_) { chats = []; }
-  let currentId = localStorage.getItem(LS.cur) || null;
+  let apiKey = ST.getItem(LS.key) || '';
+  let openRouterKey = ST.getItem(LS.openrouter) || '';
+  let openAIKey = ST.getItem(LS.openai) || '';
+  // Всё (чаты, ключи, настройки) хранится только в аккаунте Google (Firestore).
+  // В браузер ничего не записывается: до входа данные живут только в памяти открытой страницы.
+  let chats; try { chats = JSON.parse(ST.getItem(LS.chats) || '[]'); } catch (_) { chats = []; }
+  MEM.delete(LS.chats); MEM.delete(LS.cur);
+  let currentId = null;
   let attachments = [];
   let busy = false;
   let controller = null;
@@ -376,7 +388,7 @@
   function fillModels(list){
     if (list) geminiList = list;
     list = geminiList;
-    const sel = $('model'), saved = localStorage.getItem(LS.model);
+    const sel = $('model'), saved = ST.getItem(LS.model);
     sel.innerHTML = '';
     const g1 = document.createElement('optgroup'), g2 = document.createElement('optgroup');
     g1.label = 'Gemini (Google AI Studio)'; g2.label = 'Бесплатные модели OpenRouter';
@@ -388,26 +400,17 @@
     const freeValues = free.map(m => 'openrouter:' + m[0]);
     const all = list.map(m => m.id).concat(freeValues);
     sel.value = all.includes(saved) ? saved : (apiKey ? def.id : freeValues[0]);
-    localStorage.setItem(LS.model, sel.value);
+    ST.setItem(LS.model, sel.value);
   }
   fillModels();
-  $('model').onchange = () => localStorage.setItem(LS.model, $('model').value);
+  $('model').onchange = () => ST.setItem(LS.model, $('model').value);
 
   /* ---------- helpers ---------- */
   const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
-  const save = () => {
-    cloudTrack();
-    try { localStorage.setItem(LS.chats, JSON.stringify(chats)); }
-    catch (e) {
-      let ok = false;
-      for (let i = chats.length - 1; i >= 0 && !ok; i--) for (const m of chats[i].messages) if (m.images){ delete m.images; try { localStorage.setItem(LS.chats, JSON.stringify(chats)); ok = true; break; } catch (_) {} }
-      toast(ok ? 'Память заполнена — старые картинки убраны из истории' : 'Хранилище переполнено — удалите старые чаты');
-    }
-    localStorage.setItem(LS.cur, currentId || '');
-  };
+  const save = () => { cloudTrack(); };
   const cur = () => chats.find(c => c.id === currentId);
   const esc = s => s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-  function toast(t){ const el=$('toast'); el.textContent=t; el.classList.add('show'); clearTimeout(el._t); el._t=setTimeout(()=>el.classList.remove('show'),2200); }
+  function toast(t, ms){ const el=$('toast'); el.textContent=t; el.classList.add('show'); clearTimeout(el._t); el._t=setTimeout(()=>el.classList.remove('show'), ms || Math.max(2200, Math.min(8000, t.length * 70))); }
 
   /* ---------- Markdown ---------- */
   function inline(s){
@@ -497,18 +500,18 @@
     }catch(_){}
   }
   function openKey(){ $('keyInput').value = apiKey; $('keyStatus').textContent=''; $('openRouterInput').value=openRouterKey; $('openRouterStatus').textContent=''; $('openAIInput').value=openAIKey; $('openAIStatus').textContent=''; $('keyModal').classList.add('show'); setTimeout(()=>$('keyInput').focus(),50); }
-  $('saveOpenRouter').onclick = () => { const k=$('openRouterInput').value.trim(); if(!k){$('openRouterStatus').innerHTML='<span style="color:var(--danger)">Вставь API-ключ</span>';return;} openRouterKey=k; localStorage.setItem(LS.openrouter,k); updateKeyUI(); cloudPushProfile({openrouter:k}); $('openRouterStatus').innerHTML='<span style="color:var(--ok)">Ключ сохранён в этом браузере</span>'; toast('OpenRouter подключён'); };
-  $('clearOpenRouter').onclick = () => {openRouterKey='';localStorage.removeItem(LS.openrouter);cloudPushProfile({openrouter:''});$('openRouterInput').value='';updateKeyUI();$('openRouterStatus').textContent='Ключ удалён';};
+  $('saveOpenRouter').onclick = () => { const k=$('openRouterInput').value.trim(); if(!k){$('openRouterStatus').innerHTML='<span style="color:var(--danger)">Вставь API-ключ</span>';return;} openRouterKey=k; ST.setItem(LS.openrouter,k); updateKeyUI(); cloudPushProfile({openrouter:k}); $('openRouterStatus').innerHTML=(cloud.user ? '<span style="color:var(--ok)">Ключ сохранён в аккаунте Google</span>' : '<span style="color:var(--danger)">Ключ работает до закрытия страницы. Войди через Google, чтобы он сохранился</span>'); toast('OpenRouter подключён'); };
+  $('clearOpenRouter').onclick = () => {openRouterKey='';ST.removeItem(LS.openrouter);cloudPushProfile({openrouter:''});$('openRouterInput').value='';updateKeyUI();$('openRouterStatus').textContent='Ключ удалён';};
   $('testOpenRouter').onclick = async () => {const k=$('openRouterInput').value.trim(), st=$('openRouterStatus');if(!k){st.textContent='Вставь API-ключ';return;}st.textContent='Проверяю ключ…';try{const r=await fetch('https://openrouter.ai/api/v1/models',{headers:{Authorization:'Bearer '+k}});st.innerHTML=r.ok?'<span style="color:var(--ok)">✓ Ключ работает</span>':`<span style="color:var(--danger)">Ключ не принят (${r.status})</span>`;}catch(_){st.textContent='Нет соединения';}};
   $('saveOpenAI').onclick = () => {
     const k = $('openAIInput').value.trim();
     if (!k) { $('openAIStatus').innerHTML = '<span style="color:var(--danger)">Вставь API-ключ OpenAI</span>'; return; }
-    openAIKey = k; localStorage.setItem(LS.openai, k); cloudPushProfile({openai:k});
-    $('openAIStatus').innerHTML = '<span style="color:var(--ok)">Ключ сохранён в этом браузере</span>';
+    openAIKey = k; ST.setItem(LS.openai, k); cloudPushProfile({openai:k});
+    $('openAIStatus').innerHTML = (cloud.user ? '<span style="color:var(--ok)">Ключ сохранён в аккаунте Google</span>' : '<span style="color:var(--danger)">Ключ работает до закрытия страницы. Войди через Google, чтобы он сохранился</span>');
     toast('OpenAI подключён');
   };
   $('clearOpenAI').onclick = () => {
-    openAIKey = ''; localStorage.removeItem(LS.openai); $('openAIInput').value = ''; cloudPushProfile({openai:''});
+    openAIKey = ''; ST.removeItem(LS.openai); $('openAIInput').value = ''; cloudPushProfile({openai:''});
     $('openAIStatus').textContent = 'Ключ удалён';
   };
   $('testOpenAI').onclick = async () => {
@@ -526,10 +529,10 @@
   $('saveKey').onclick = () => {
     const k = $('keyInput').value.trim();
     if (!k){ $('keyStatus').innerHTML = '<span style="color:var(--danger)">Введите ключ</span>'; return; }
-    if (!apiKey) localStorage.removeItem(LS.model);
-    apiKey = k; localStorage.setItem(LS.key, k); updateKeyUI(); cloudPushProfile({gemini:k}); $('keyModal').classList.remove('show'); toast('Ключ сохранён ✅'); loadModels(); if (!busy) renderAll();
+    if (!apiKey) ST.removeItem(LS.model);
+    apiKey = k; ST.setItem(LS.key, k); updateKeyUI(); cloudPushProfile({gemini:k}); $('keyModal').classList.remove('show'); toast(cloud.user ? 'Ключ сохранён в аккаунте Google ✅' : 'Ключ работает до закрытия страницы — войди через Google, чтобы сохранить'); loadModels(); if (!busy) renderAll();
   };
-  $('clearKey').onclick = () => { apiKey=''; localStorage.removeItem(LS.key); $('keyInput').value=''; updateKeyUI(); cloudPushProfile({gemini:''}); toast('Ключ удалён'); };
+  $('clearKey').onclick = () => { apiKey=''; ST.removeItem(LS.key); $('keyInput').value=''; updateKeyUI(); cloudPushProfile({gemini:''}); toast('Ключ удалён'); };
   $('testKey').onclick = async () => {
     const k = $('keyInput').value.trim(); const st = $('keyStatus');
     if (!k){ st.innerHTML = '<span style="color:var(--danger)">Введите ключ</span>'; return; }
@@ -568,8 +571,8 @@
 
   /* ---------- Settings ---------- */
   $('openSettings').onclick = () => {
-    $('sysPrompt').value = localStorage.getItem(LS.sys) || DEFAULT_SYS;
-    $('fbConfig').value = localStorage.getItem(LS.fb) || '';
+    $('sysPrompt').value = ST.getItem(LS.sys) || DEFAULT_SYS;
+    $('fbConfig').value = ST.getItem(LS.fb) || '';
     $('fbStatus').textContent = '';
     $('fbDomain').textContent = location.hostname || '(сначала выложи сайт по https-ссылке)';
     $('fbOwnerNote').style.display = FIREBASE_CONFIG ? '' : 'none';
@@ -581,20 +584,20 @@
   $('saveSettings').onclick = () => {
     const sys = $('sysPrompt').value.trim() || DEFAULT_SYS;
     if (!FIREBASE_CONFIG){
-      const raw = $('fbConfig').value.trim(), old = localStorage.getItem(LS.fb) || '';
+      const raw = $('fbConfig').value.trim(), old = ST.getItem(LS.fb) || '';
       if (raw !== old){
         if (raw){
           try{ parseFbConfig(raw); }
           catch(e){ $('fbStatus').innerHTML = '<span style="color:var(--danger)">' + esc(e.message) + '</span>'; return; }
-          localStorage.setItem(LS.fb, raw);
-        } else localStorage.removeItem(LS.fb);
-        localStorage.setItem(LS.sys, sys);
+          ST.setItem(LS.fb, raw);
+        } else ST.removeItem(LS.fb);
+        ST.setItem(LS.sys, sys);
         toast(raw ? 'Облако подключено — перезагружаю…' : 'Облако отключено — перезагружаю…');
         setTimeout(() => location.reload(), 700);
         return;
       }
     }
-    localStorage.setItem(LS.sys, sys);
+    ST.setItem(LS.sys, sys);
     cloudPushProfile({sys});
     $('settingsModal').classList.remove('show'); toast('Настройки сохранены');
   };
@@ -616,7 +619,9 @@ service cloud.firestore {
   /* ---------- Chats ---------- */
   function renderList(){
     const list = $('chatList'); list.innerHTML = '';
-    if (!chats.length){ list.innerHTML = '<div style="color:var(--muted);font-size:13px;padding:10px 12px">Чатов пока нет</div>'; }
+    let signed = false; try { signed = !!cloud.user; } catch (_) {}
+    if (!signed) list.innerHTML = '<div class="cloud-hint">☁️ Чаты, ключи и настройки сохраняются только в аккаунте Google. Без входа всё пропадёт после закрытия страницы.</div>';
+    else if (!chats.length) list.innerHTML = '<div style="color:var(--muted);font-size:13px;padding:10px 12px">' + (cloud.ready ? 'Чатов пока нет' : 'Загружаю чаты из аккаунта…') + '</div>';
     chats.forEach(c => {
       const d = document.createElement('div');
       d.className = 'chat-item' + (c.id===currentId ? ' active' : '');
@@ -1002,7 +1007,7 @@ service cloud.firestore {
           await loadModels();
           const nm = geminiList.some(m => m.id === gm) ? null : (geminiList.find(m => /flash/.test(m.id) && !/lite/.test(m.id)) || geminiList[0] || {}).id;
           if (nm && nm !== gm){
-            $('model').value = nm; localStorage.setItem(LS.model, nm);
+            $('model').value = nm; ST.setItem(LS.model, nm);
             content.innerHTML = '<div style="color:var(--muted);font-size:13px;margin-top:6px">Модель «' + esc(gm) + '» больше недоступна — переключаюсь на «' + esc(nm) + '»…</div>';
             gm = nm; continue;
           }
@@ -1100,9 +1105,9 @@ service cloud.firestore {
     if (!o.apiKey || !o.authDomain || !o.projectId) throw new Error('В конфиге не хватает apiKey, authDomain или projectId');
     return o;
   }
-  function getFbConfig(){ if (FIREBASE_CONFIG) return FIREBASE_CONFIG; try{ return parseFbConfig(localStorage.getItem(LS.fb)); }catch(_){ return null; } }
+  function getFbConfig(){ if (FIREBASE_CONFIG) return FIREBASE_CONFIG; try{ return parseFbConfig(ST.getItem(LS.fb)); }catch(_){ return null; } }
 
-  const cloud = { auth:null, db:null, user:null, ready:false, unsubChats:null, unsubProfile:null, profileLoaded:false, dirty:new Set(), deleted:new Set(), timer:null };
+  var cloud = { auth:null, db:null, user:null, ready:false, unsubChats:null, unsubProfile:null, profileLoaded:false, dirty:new Set(), deleted:new Set(), timer:null };
   const sigs = new Map();
   const sigOf = c => JSON.stringify([c.title, c.messages.map(m => [m.role, m.text || '', !!m.error, (m.images || []).length])]);
   const userRef = () => cloud.db.collection('users').doc(cloud.user.uid);
@@ -1167,24 +1172,21 @@ service cloud.firestore {
     if (!cloud.user || !cloud.profileLoaded) return;
     userRef().set({ ...fields, updated: Date.now() }, { merge: true }).catch(e => { setSync('err'); toast(cloudErrText(e)); });
   }
-  function persistLocal(){
-    try{ localStorage.setItem(LS.chats, JSON.stringify(chats)); }catch(_){}
-    localStorage.setItem(LS.cur, currentId || '');
-  }
+  function persistLocal(){ /* чаты в браузере не сохраняются */ }
 
   const PROFILE_FIELDS = [['gemini', 'key'], ['openrouter', 'openrouter'], ['openai', 'openai'], ['sys', 'sys']];
-  function getField(f){ return f === 'gemini' ? apiKey : f === 'openrouter' ? openRouterKey : f === 'openai' ? openAIKey : (localStorage.getItem(LS.sys) || ''); }
+  function getField(f){ return f === 'gemini' ? apiKey : f === 'openrouter' ? openRouterKey : f === 'openai' ? openAIKey : (ST.getItem(LS.sys) || ''); }
   function setField(f, v){
     if (f === 'gemini') apiKey = v; else if (f === 'openrouter') openRouterKey = v; else if (f === 'openai') openAIKey = v;
     const k = LS[PROFILE_FIELDS.find(x => x[0] === f)[1]];
-    v ? localStorage.setItem(k, v) : localStorage.removeItem(k);
+    v ? ST.setItem(k, v) : ST.removeItem(k);
   }
   function applyProfile(d, first){
     const upload = {}; let geminiChanged = false, inserted = false;
     PROFILE_FIELDS.forEach(([f]) => {
       const local = getField(f), has = typeof d[f] === 'string';
       if (has && (d[f] || !first)){
-        if (d[f] !== local){ if (f === 'gemini' && !local) localStorage.removeItem(LS.model); setField(f, d[f]); if (f === 'gemini') geminiChanged = true; if (d[f] && f !== 'sys') inserted = true; }
+        if (d[f] !== local){ if (f === 'gemini' && !local) ST.removeItem(LS.model); setField(f, d[f]); if (f === 'gemini') geminiChanged = true; if (d[f] && f !== 'sys') inserted = true; }
       } else if (first && local){ upload[f] = local; }
     });
     if (Object.keys(upload).length) userRef().set({ ...upload, updated: Date.now() }, { merge: true }).catch(() => {});
@@ -1233,14 +1235,14 @@ service cloud.firestore {
 
   function clearLocalData(){
     chats = []; currentId = null; apiKey = ''; openRouterKey = ''; openAIKey = '';
-    [LS.chats, LS.cur, LS.key, LS.openrouter, LS.openai, LS.sys].forEach(k => localStorage.removeItem(k));
+    [LS.key, LS.openrouter, LS.openai, LS.sys].forEach(k => ST.removeItem(k));
     sigs.clear(); cloud.dirty.clear(); cloud.deleted.clear();
   }
 
   function showAccount(u){
     $('signInBtn').style.display = u ? 'none' : '';
     $('accUser').hidden = !u;
-    $('keyStoreNote').textContent = u ? 'Ключ сохранится в твоём аккаунте Google и подставится сам на других устройствах.' : 'Ключ хранится в твоём браузере. Войди через Google — и он будет подставляться сам на всех устройствах.';
+    $('keyStoreNote').textContent = u ? 'Ключ сохранится в твоём аккаунте Google и подставится сам на других устройствах.' : 'Ключ сохраняется только в аккаунте Google. Без входа он пропадёт после закрытия страницы.';
     if (!u) return;
     $('accName').textContent = u.displayName || u.email || 'Google-аккаунт';
     if (u.photoURL){ $('accPhoto').src = u.photoURL; $('accPhoto').style.display = ''; } else $('accPhoto').style.display = 'none';
@@ -1248,10 +1250,10 @@ service cloud.firestore {
 
   function onSignedIn(u){
     cloud.user = u; cloud.ready = false; cloud.profileLoaded = false;
-    showAccount(u); setSync('sync', 'Загружаю чаты…');
-    const owner = localStorage.getItem(LS.owner);
+    showAccount(u); setSync('sync', 'Загружаю чаты…'); if (!busy) renderList();
+    const owner = ST.getItem(LS.owner);
     if (owner && owner !== u.uid){ clearLocalData(); fillModels(); updateKeyUI(); renderAll(); }
-    localStorage.setItem(LS.owner, u.uid);
+    ST.setItem(LS.owner, u.uid);
     let firstProfile = true;
     cloud.unsubProfile = userRef().onSnapshot(doc => {
       if (doc.metadata.hasPendingWrites) return;
@@ -1260,8 +1262,8 @@ service cloud.firestore {
     let firstChats = true;
     cloud.unsubChats = userRef().collection('chats').onSnapshot(snap => {
       applyRemoteChats(snap);
-      if (firstChats){ firstChats = false; cloud.ready = true; save(); setSync('ok'); }
-    }, e => { setSync('err', 'Нет доступа к облаку'); toast(cloudErrText(e)); });
+      if (firstChats){ firstChats = false; cloud.ready = true; save(); setSync('ok'); if (busy) renderList(); else renderAll(); }
+    }, e => { const c = (e && e.code) || ''; setSync('err', c.includes('permission') ? 'Нет доступа: проверь Rules в Firestore' : 'Нет доступа к облаку (' + (c || 'ошибка') + ')'); $('accSync').title = cloudErrText(e); toast(cloudErrText(e), 9000); });
   }
   function onSignedOut(){
     if (cloud.unsubChats) cloud.unsubChats();
@@ -1269,6 +1271,7 @@ service cloud.firestore {
     cloud.unsubChats = cloud.unsubProfile = null;
     cloud.user = null; cloud.ready = false; cloud.profileLoaded = false;
     showAccount(null);
+    if (!busy) renderList();
   }
 
   const loadScript = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => no(new Error('не удалось загрузить модуль входа')); document.head.appendChild(s); });
@@ -1306,14 +1309,18 @@ service cloud.firestore {
   };
   $('signOutBtn').onclick = async () => {
     if (busy){ toast('Дождись окончания ответа'); return; }
-    if (!confirm('Выйти из аккаунта?\n\nЧаты и ключи останутся в аккаунте Google и вернутся при следующем входе. С этого устройства они будут убраны.')) return;
+    if (!confirm('Выйти из аккаунта?\n\nЧаты и ключи останутся в аккаунте Google и вернутся при следующем входе.')) return;
     await cloudFlush();
     onSignedOut();
     try{ await cloud.auth.signOut(); }catch(_){}
-    clearLocalData(); localStorage.removeItem(LS.owner);
+    clearLocalData(); ST.removeItem(LS.owner); ST.removeItem(LS.model);
     fillModels(); updateKeyUI(); renderAll(); toast('Ты вышел из аккаунта');
   };
   window.addEventListener('pagehide', () => { if (cloud.timer) cloudFlush(); });
+  window.addEventListener('beforeunload', e => {
+    const unsaved = (!cloud.user || !cloud.ready) ? (chats.some(c => c.messages.length) || !!(apiKey || openRouterKey || openAIKey)) : (cloud.timer || cloud.dirty.size);
+    if (unsaved){ e.preventDefault(); e.returnValue = ''; }
+  });
 
   /* ---------- init ---------- */
   showAccount(null);
