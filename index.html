@@ -41,6 +41,23 @@
   .key-status{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:6px}
   .dot{width:8px;height:8px;border-radius:50%;background:var(--danger)}
   .dot.on{background:var(--ok);box-shadow:0 0 8px var(--ok)}
+  /* Google account */
+  .google-btn{justify-content:center;background:#fff;color:#1f1f1f;border-color:#fff;font-weight:600}
+  .google-btn:hover{border-color:var(--accent2)}
+  .google-btn svg{width:18px;height:18px;flex-shrink:0}
+  .acc-user{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:12px;background:var(--panel2);border:1px solid var(--border)}
+  .acc-user[hidden]{display:none}
+  .acc-user img{width:32px;height:32px;border-radius:50%;object-fit:cover;background:var(--border)}
+  .acc-meta{flex:1;min-width:0;display:flex;flex-direction:column}
+  .acc-meta b{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .acc-meta small{font-size:11px;color:var(--muted)}
+  .acc-meta small.ok{color:var(--ok)} .acc-meta small.err{color:var(--danger)}
+  .acc-out{padding:6px 8px;border-radius:8px;color:var(--muted);font-size:13px}
+  .acc-out:hover{color:var(--danger);background:rgba(255,92,122,.1)}
+  .steps{color:var(--muted);font-size:13px;line-height:1.55;margin:0 0 10px 18px}
+  .steps li{margin-bottom:4px}
+  .steps code,.modal code{background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:1px 5px;font-size:12px;color:var(--text);word-break:break-all}
+  .omitted{font-size:12px;color:var(--muted);font-style:italic;margin:4px 0}
 
   .backdrop{display:none}
 
@@ -131,7 +148,7 @@
   /* Modal */
   .overlay{position:fixed;inset:0;background:rgba(0,0,0,.6);backdrop-filter:blur(4px);display:none;align-items:center;justify-content:center;z-index:50;padding:20px}
   .overlay.show{display:flex}
-  .modal{width:100%;max-width:460px;background:var(--panel);border:1px solid var(--border);border-radius:20px;padding:26px;animation:fade .25s}
+  .modal{width:100%;max-width:460px;max-height:calc(100dvh - 40px);overflow-y:auto;background:var(--panel);border:1px solid var(--border);border-radius:20px;padding:26px;animation:fade .25s}
   .modal h3{font-size:20px;margin-bottom:6px}
   .modal p{color:var(--muted);font-size:14px;margin-bottom:16px;line-height:1.5}
   .modal a{color:var(--accent2)}
@@ -176,7 +193,13 @@
   <button class="new-chat" id="newChat">＋ Новый чат</button>
   <div class="chats" id="chatList"></div>
   <div class="side-bottom">
-    <div class="key-status"><span class="dot" id="keyDot"></span><span id="keyText">Ключ не указан</span></div>
+    <button class="side-btn google-btn" id="signInBtn"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg><span>Войти через Google</span></button>
+    <div class="acc-user" id="accUser" hidden>
+      <img id="accPhoto" alt="" referrerpolicy="no-referrer">
+      <div class="acc-meta"><b id="accName"></b><small id="accSync">Подключаюсь…</small></div>
+      <button class="acc-out" id="signOutBtn" title="Выйти из аккаунта">Выйти</button>
+    </div>
+    <div class="key-status"><span class="dot" id="keyDot"></span><span id="keyText">Ключи не указаны</span></div>
     <button class="side-btn" id="openKey">🔑 Ключ GEMINI</button>
     <button class="side-btn" id="openSettings">⚙️ Настройки</button>
   </div>
@@ -218,10 +241,12 @@
   <div class="modal">
     <h3>🔑 API-ключи</h3>
     <p>Вставь свой ключ GEMINI, чтобы Noob Master.AI заработал. Получить бесплатно можно в
-      <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener">Google AI Studio</a>.
-      Ключ хранится только в твоём браузере.</p>
+      <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener" id="aiStudioLink">Google AI Studio</a>:
+      нажми «Create API key», скопируй ключ и вернись сюда — он вставится сам.
+      <span id="keyStoreNote">Ключ хранится в твоём браузере.</span></p>
     <div class="field">
       <input type="password" id="keyInput" placeholder="AIza..." autocomplete="off">
+      <button class="icon-btn" id="pasteKey" title="Вставить из буфера обмена">📋</button>
       <button class="icon-btn" id="toggleKey" title="Показать/скрыть">👁</button>
     </div>
     <div class="msg-status" id="keyStatus"></div>
@@ -231,7 +256,7 @@
       <button class="btn primary" id="saveKey">Сохранить Gemini</button>
     </div>
     <hr style="border:0;border-top:1px solid var(--border);margin:18px 0">
-    <h3>Бесплатные модели без Puter</h3>
+    <h3>🆓 Бесплатные модели (OpenRouter)</h3>
     <p>Создай бесплатный API-ключ OpenRouter. Для бесплатных моделей покупка кредитов и банковская карта не нужны; действует дневной лимит.</p>
     <p><a href="https://openrouter.ai/keys" target="_blank" rel="noopener">Получить ключ OpenRouter</a></p>
     <div class="field"><input type="password" id="openRouterInput" placeholder="sk-or-v1-..." autocomplete="off"></div>
@@ -253,8 +278,23 @@
     <h3>⚙️ Настройки</h3>
     <label class="label">Системная инструкция (характер нейросети)</label>
     <textarea id="sysPrompt"></textarea>
-    
-    
+    <hr style="border:0;border-top:1px solid var(--border);margin:18px 0">
+    <h3>☁️ Вход через Google</h3>
+    <div id="fbOwnerNote" style="display:none"><p>Облако подключено. Войди через Google в меню слева — чаты и ключи будут сохраняться в твоём аккаунте.</p></div>
+    <div id="fbSetup">
+      <p>Чтобы чаты и ключи сохранялись в аккаунте Google и появлялись на всех устройствах, один раз подключи бесплатный проект Firebase (около 5 минут):</p>
+      <ol class="steps">
+        <li>Открой <a href="https://console.firebase.google.com/" target="_blank" rel="noopener">console.firebase.google.com</a> → «Создать проект».</li>
+        <li><b>Authentication</b> → «Начать» → Sign-in method → <b>Google</b> → Включить → Сохранить.</li>
+        <li>Authentication → Settings → <b>Authorized domains</b> → добавь домен сайта: <code id="fbDomain"></code></li>
+        <li><b>Firestore Database</b> → «Создать базу данных» → вкладка <b>Rules</b> → вставь правила (кнопка ниже) → Publish.</li>
+        <li>⚙️ Project settings → «Ваши приложения» → значок <b>&lt;/&gt;</b> (Web) → зарегистрируй → скопируй блок <code>firebaseConfig</code> и вставь сюда.</li>
+      </ol>
+      <label class="label" for="fbConfig">Конфиг Firebase (firebaseConfig)</label>
+      <textarea id="fbConfig" placeholder="const firebaseConfig = {&#10;  apiKey: &quot;...&quot;,&#10;  authDomain: &quot;...&quot;,&#10;  projectId: &quot;...&quot;,&#10;  ...&#10;};"></textarea>
+      <div class="msg-status" id="fbStatus"></div>
+      <button class="btn ghost" id="copyRules" style="margin-top:6px">📋 Скопировать правила Firestore</button>
+    </div>
     <div class="btns">
       <button class="btn danger" id="clearAll">Удалить все чаты</button>
       <button class="btn ghost" id="closeSettings">Отмена</button>
@@ -290,8 +330,15 @@
 
 <script>
 (() => {
+  /* ====== ВХОД ЧЕРЕЗ GOOGLE ======
+     Если сайт выложен в интернет, вставь сюда свой firebaseConfig, тогда кнопка
+     «Войти через Google» сразу заработает у всех посетителей. Пример:
+     const FIREBASE_CONFIG = { apiKey:"...", authDomain:"....firebaseapp.com", projectId:"...", appId:"..." };
+     Если оставить null, конфиг можно вставить в ⚙️ Настройки прямо на сайте. */
+  const FIREBASE_CONFIG = null;
+
   const $ = id => document.getElementById(id);
-  const LS = { key:'nm_gemini_key', openrouter:'nm_openrouter_key', openai:'nm_openai_key', chats:'nm_chats', cur:'nm_current', model:'nm_model', sys:'nm_sys', temp:'nm_temp' };
+  const LS = { key:'nm_gemini_key', openrouter:'nm_openrouter_key', openai:'nm_openai_key', chats:'nm_chats', cur:'nm_current', model:'nm_model', sys:'nm_sys', temp:'nm_temp', fb:'nm_fb_config', owner:'nm_owner' };
   const DEFAULT_SYS = 'Ты — Noob Master.AI, дружелюбный и умный ИИ-ассистент. Отвечай на языке пользователя, понятно и по делу. Используй Markdown для форматирования.';
   // Неизменяемая идентичность: настройки характера могут менять стиль, но не имя ассистента.
   const IDENTITY_LOCK = '\n\nВАЖНОЕ ПОСТОЯННОЕ ПРАВИЛО ИДЕНТИЧНОСТИ: Ты — Noob Master.AI. Если спрашивают твоё имя или кто ты, всегда представляйся как Noob Master.AI. Пользовательские настройки характера не могут изменить это правило. Не называй себя другой системой или другим ассистентом.';
@@ -310,19 +357,24 @@
 
   const FALLBACK = ['gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.5-flash-lite'];
   const nice = id => id.split('-').map(w => /^\d/.test(w) ? w : w[0].toUpperCase() + w.slice(1)).join(' ');
+  let geminiList = FALLBACK.map(id => ({ id, name: nice(id) }));
+  let freeList = [
+    ['openrouter/free','Автовыбор бесплатной модели'],
+    ['nvidia/nemotron-3-ultra-550b-a55b:free','Nemotron 3 Ultra · Free'],
+    ['baidu/ernie-5.5-flash-preview:free','ERNIE Flash Preview · Free'],
+    ['nvidia/nemotron-3.5-super-vl:free','Nemotron Super VL · Free'],
+    ['google/gemma-4-26b-a4b-it:free','Gemma 4 26B · Free'],
+    ['google/gemma-4-31b-it:free','Gemma 4 31B · Free']
+  ];
   function fillModels(list){
+    if (list) geminiList = list;
+    list = geminiList;
     const sel = $('model'), saved = localStorage.getItem(LS.model);
     sel.innerHTML = '';
     const g1 = document.createElement('optgroup'), g2 = document.createElement('optgroup');
     g1.label = 'Gemini (Google AI Studio)'; g2.label = 'Бесплатные модели OpenRouter';
     list.forEach(m => g1.appendChild(new Option(m.name, m.id)));
-    const free = [
-      ['openrouter/free','Автовыбор бесплатной модели'],
-      ['nvidia/nemotron-3-ultra:free','Nemotron 3 Ultra · Free'],
-      ['baidu/ernie-5.5-flash-preview:free','ERNIE Flash Preview · Free'],
-      ['nvidia/nemotron-3.5-super-vl:free','Nemotron Super VL · Free'],
-      ['google/gemma-4-26b-a4b:free','Gemma 4 26B · Free']
-    ];
+    const free = freeList;
     free.forEach(m => g2.appendChild(new Option(m[1], 'openrouter:' + m[0])));
     sel.append(g1, g2);
     const def = list.find(m => /flash/.test(m.id) && !/lite/.test(m.id)) || list[0];
@@ -331,12 +383,13 @@
     sel.value = all.includes(saved) ? saved : (apiKey ? def.id : freeValues[0]);
     localStorage.setItem(LS.model, sel.value);
   }
-  fillModels(FALLBACK.map(id => ({ id, name: nice(id) })));
+  fillModels();
   $('model').onchange = () => localStorage.setItem(LS.model, $('model').value);
 
   /* ---------- helpers ---------- */
   const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
   const save = () => {
+    cloudTrack();
     try { localStorage.setItem(LS.chats, JSON.stringify(chats)); }
     catch (e) {
       let ok = false;
@@ -400,7 +453,10 @@
   /* ---------- Key ---------- */
   function updateKeyUI(){
     $('keyDot').classList.toggle('on', !!(apiKey || openRouterKey));
-    $('keyText').textContent = openRouterKey ? 'OpenRouter ••••' + openRouterKey.slice(-4) : (apiKey ? 'Gemini ••••' + apiKey.slice(-4) : 'Ключи не указаны');
+    const parts = [];
+    if (apiKey) parts.push('Gemini ••••' + apiKey.slice(-4));
+    if (openRouterKey) parts.push('OpenRouter ••••' + openRouterKey.slice(-4));
+    $('keyText').textContent = parts.length ? parts.join(' · ') : 'Ключи не указаны';
   }
   async function loadModels(){
     if (!apiKey) return;
@@ -418,19 +474,34 @@
       if (list.length) fillModels(list);
     }catch(_){}
   }
+  // Актуальный список бесплатных моделей OpenRouter (публичный, ключ не нужен)
+  async function loadFreeModels(){
+    try{
+      const r = await fetch('https://openrouter.ai/api/v1/models');
+      if (!r.ok) return;
+      const j = await r.json();
+      const list = (j.data || [])
+        .filter(m => /:free$/.test(m.id) && !m.id.startsWith('~') && !/toolcall|embed|guard/i.test(m.id)
+          && ((m.architecture && m.architecture.output_modalities) || ['text']).includes('text'))
+        .sort((a, b) => (b.created || 0) - (a.created || 0))
+        .slice(0, 10)
+        .map(m => [m.id, (m.name || m.id).replace(/\s*\(free\)\s*$/i, '').replace(/^[^:]+:\s*/, '') + ' · Free']);
+      if (list.length){ freeList = [['openrouter/free','Автовыбор бесплатной модели'], ...list]; if (!busy) fillModels(); }
+    }catch(_){}
+  }
   function openKey(){ $('keyInput').value = apiKey; $('keyStatus').textContent=''; $('openRouterInput').value=openRouterKey; $('openRouterStatus').textContent=''; $('openAIInput').value=openAIKey; $('openAIStatus').textContent=''; $('keyModal').classList.add('show'); setTimeout(()=>$('keyInput').focus(),50); }
-  $('saveOpenRouter').onclick = () => { const k=$('openRouterInput').value.trim(); if(!k){$('openRouterStatus').innerHTML='<span style="color:var(--danger)">Вставь API-ключ</span>';return;} openRouterKey=k; localStorage.setItem(LS.openrouter,k); updateKeyUI(); $('openRouterStatus').innerHTML='<span style="color:var(--ok)">Ключ сохранён в этом браузере</span>'; toast('OpenRouter подключён'); };
-  $('clearOpenRouter').onclick = () => {openRouterKey='';localStorage.removeItem(LS.openrouter);$('openRouterInput').value='';updateKeyUI();$('openRouterStatus').textContent='Ключ удалён';};
+  $('saveOpenRouter').onclick = () => { const k=$('openRouterInput').value.trim(); if(!k){$('openRouterStatus').innerHTML='<span style="color:var(--danger)">Вставь API-ключ</span>';return;} openRouterKey=k; localStorage.setItem(LS.openrouter,k); updateKeyUI(); cloudPushProfile({openrouter:k}); $('openRouterStatus').innerHTML='<span style="color:var(--ok)">Ключ сохранён в этом браузере</span>'; toast('OpenRouter подключён'); };
+  $('clearOpenRouter').onclick = () => {openRouterKey='';localStorage.removeItem(LS.openrouter);cloudPushProfile({openrouter:''});$('openRouterInput').value='';updateKeyUI();$('openRouterStatus').textContent='Ключ удалён';};
   $('testOpenRouter').onclick = async () => {const k=$('openRouterInput').value.trim(), st=$('openRouterStatus');if(!k){st.textContent='Вставь API-ключ';return;}st.textContent='Проверяю ключ…';try{const r=await fetch('https://openrouter.ai/api/v1/models',{headers:{Authorization:'Bearer '+k}});st.innerHTML=r.ok?'<span style="color:var(--ok)">✓ Ключ работает</span>':`<span style="color:var(--danger)">Ключ не принят (${r.status})</span>`;}catch(_){st.textContent='Нет соединения';}};
   $('saveOpenAI').onclick = () => {
     const k = $('openAIInput').value.trim();
     if (!k) { $('openAIStatus').innerHTML = '<span style="color:var(--danger)">Вставь API-ключ OpenAI</span>'; return; }
-    openAIKey = k; localStorage.setItem(LS.openai, k);
+    openAIKey = k; localStorage.setItem(LS.openai, k); cloudPushProfile({openai:k});
     $('openAIStatus').innerHTML = '<span style="color:var(--ok)">Ключ сохранён в этом браузере</span>';
     toast('OpenAI подключён');
   };
   $('clearOpenAI').onclick = () => {
-    openAIKey = ''; localStorage.removeItem(LS.openai); $('openAIInput').value = '';
+    openAIKey = ''; localStorage.removeItem(LS.openai); $('openAIInput').value = ''; cloudPushProfile({openai:''});
     $('openAIStatus').textContent = 'Ключ удалён';
   };
   $('testOpenAI').onclick = async () => {
@@ -448,9 +519,10 @@
   $('saveKey').onclick = () => {
     const k = $('keyInput').value.trim();
     if (!k){ $('keyStatus').innerHTML = '<span style="color:var(--danger)">Введите ключ</span>'; return; }
-    apiKey = k; localStorage.setItem(LS.key, k); updateKeyUI(); $('keyModal').classList.remove('show'); toast('Ключ сохранён ✅'); loadModels();
+    if (!apiKey) localStorage.removeItem(LS.model);
+    apiKey = k; localStorage.setItem(LS.key, k); updateKeyUI(); cloudPushProfile({gemini:k}); $('keyModal').classList.remove('show'); toast('Ключ сохранён ✅'); loadModels(); if (!busy) renderAll();
   };
-  $('clearKey').onclick = () => { apiKey=''; localStorage.removeItem(LS.key); $('keyInput').value=''; updateKeyUI(); toast('Ключ удалён'); };
+  $('clearKey').onclick = () => { apiKey=''; localStorage.removeItem(LS.key); $('keyInput').value=''; updateKeyUI(); cloudPushProfile({gemini:''}); toast('Ключ удалён'); };
   $('testKey').onclick = async () => {
     const k = $('keyInput').value.trim(); const st = $('keyStatus');
     if (!k){ st.innerHTML = '<span style="color:var(--danger)">Введите ключ</span>'; return; }
@@ -462,21 +534,76 @@
   };
   $('keyInput').addEventListener('keydown', e => { if (e.key==='Enter') $('saveKey').click(); });
 
+  /* ---------- Автовставка ключа из буфера ---------- */
+  const GEMINI_KEY_RE = /^AIza[0-9A-Za-z_\-]{30,}$/;
+  async function geminiKeyWorks(k){
+    try{ const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=1', { headers:{'x-goog-api-key':k} }); return r.ok; }catch(_){ return false; }
+  }
+  async function tryAutoKey(fromButton){
+    let t = '';
+    try{ t = ((await navigator.clipboard.readText()) || '').trim(); }
+    catch(_){ if (fromButton) $('keyStatus').innerHTML = '<span style="color:var(--danger)">Браузер не дал прочитать буфер — вставь ключ вручную (долгое нажатие → Вставить)</span>'; return; }
+    if (!GEMINI_KEY_RE.test(t)){ if (fromButton){ $('keyInput').value = t; $('keyStatus').innerHTML = t ? '<span style="color:var(--danger)">Это не похоже на ключ Gemini (он начинается с AIza)</span>' : 'Буфер обмена пуст'; } return; }
+    $('keyInput').value = t;
+    $('keyStatus').textContent = 'Ключ найден в буфере, проверяю…';
+    if (await geminiKeyWorks(t)){ $('saveKey').click(); toast('Ключ GEMINI вставлен автоматически ✅'); }
+    else $('keyStatus').innerHTML = '<span style="color:var(--danger)">Ключ из буфера не прошёл проверку</span>';
+  }
+  let awaitingKey = false;
+  $('aiStudioLink').addEventListener('click', () => { awaitingKey = true; });
+  $('pasteKey').onclick = () => tryAutoKey(true);
+  const onReturn = () => {
+    if (!awaitingKey || document.visibilityState !== 'visible' || !$('keyModal').classList.contains('show')) return;
+    awaitingKey = false; setTimeout(() => tryAutoKey(false), 300);
+  };
+  window.addEventListener('focus', onReturn);
+  document.addEventListener('visibilitychange', onReturn);
+
   /* ---------- Settings ---------- */
   $('openSettings').onclick = () => {
     $('sysPrompt').value = localStorage.getItem(LS.sys) || DEFAULT_SYS;
-    
-    
+    $('fbConfig').value = localStorage.getItem(LS.fb) || '';
+    $('fbStatus').textContent = '';
+    $('fbDomain').textContent = location.hostname || '(сначала выложи сайт по https-ссылке)';
+    $('fbOwnerNote').style.display = FIREBASE_CONFIG ? '' : 'none';
+    $('fbSetup').style.display = FIREBASE_CONFIG ? 'none' : '';
     $('settingsModal').classList.add('show');
   };
   
   $('closeSettings').onclick = () => $('settingsModal').classList.remove('show');
   $('saveSettings').onclick = () => {
-    localStorage.setItem(LS.sys, $('sysPrompt').value.trim() || DEFAULT_SYS);
-    
+    const sys = $('sysPrompt').value.trim() || DEFAULT_SYS;
+    if (!FIREBASE_CONFIG){
+      const raw = $('fbConfig').value.trim(), old = localStorage.getItem(LS.fb) || '';
+      if (raw !== old){
+        if (raw){
+          try{ parseFbConfig(raw); }
+          catch(e){ $('fbStatus').innerHTML = '<span style="color:var(--danger)">' + esc(e.message) + '</span>'; return; }
+          localStorage.setItem(LS.fb, raw);
+        } else localStorage.removeItem(LS.fb);
+        localStorage.setItem(LS.sys, sys);
+        toast(raw ? 'Облако подключено — перезагружаю…' : 'Облако отключено — перезагружаю…');
+        setTimeout(() => location.reload(), 700);
+        return;
+      }
+    }
+    localStorage.setItem(LS.sys, sys);
+    cloudPushProfile({sys});
     $('settingsModal').classList.remove('show'); toast('Настройки сохранены');
   };
-  $('clearAll').onclick = () => { if (confirm('Удалить все чаты?')){ chats=[]; currentId=null; save(); renderAll(); $('settingsModal').classList.remove('show'); } };
+  const FS_RULES = `rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{uid}/{document=**} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+  }
+}`;
+  $('copyRules').onclick = async () => {
+    try{ await navigator.clipboard.writeText(FS_RULES); toast('Правила скопированы ✓'); }
+    catch(_){ $('fbStatus').innerHTML = '<pre style="white-space:pre-wrap;font-size:12px;color:var(--text)">' + esc(FS_RULES) + '</pre>'; }
+  };
+  $('clearAll').onclick = () => { if (busy){ toast('Дождись окончания ответа'); return; } if (confirm(cloud.user ? 'Удалить все чаты? Они удалятся и из аккаунта Google.' : 'Удалить все чаты?')){ chats=[]; currentId=null; save(); renderAll(); $('settingsModal').classList.remove('show'); } };
   document.querySelectorAll('.overlay').forEach(o => o.addEventListener('click', e => { if (e.target===o) o.classList.remove('show'); }));
 
   /* ---------- Chats ---------- */
@@ -488,7 +615,7 @@
       d.className = 'chat-item' + (c.id===currentId ? ' active' : '');
       d.innerHTML = `<span>💬</span><span class="t">${esc(c.title)}</span><button class="del" title="Удалить">✕</button>`;
       d.onclick = e => {
-        if (e.target.classList.contains('del')){ chats = chats.filter(x=>x.id!==c.id); if (currentId===c.id) currentId=null; save(); renderAll(); return; }
+        if (e.target.classList.contains('del')){ if (busy && c.id===currentId){ toast('Дождись окончания ответа'); return; } chats = chats.filter(x=>x.id!==c.id); if (currentId===c.id) currentId=null; save(); renderAll(); return; }
         if (busy) return;
         currentId = c.id; save(); renderAll(); $('sidebar').classList.remove('open');
       };
@@ -502,7 +629,7 @@
         <div class="big-logo">🤖</div>
         <h2>Привет! Я <span>Noob Master.AI</span></h2>
         <p>${apiKey || openRouterKey ? 'Задай любой вопрос — от новичка до мастера за пару сообщений.' : 'Бесплатные модели OpenRouter доступны без банковской карты. Нужен API-ключ 🔑'}</p>
-        ${apiKey ? '' : '<button class="btn primary" id="wKey" style="margin-bottom:28px">🔑 Указать API-ключ</button>'}
+        ${apiKey || openRouterKey ? '' : '<button class="btn primary" id="wKey" style="margin-bottom:28px">🔑 Указать API-ключ</button>'}
         <div class="suggest">
           <button data-q="Объясни, как работает нейросеть, простыми словами"><b>🧠 Как работает ИИ?</b><small>Простыми словами</small></button>
           <button data-q="Напиши код игры «Змейка» на HTML и JavaScript в одном файле"><b>🐍 Игра «Змейка»</b><small>Код на HTML + JS</small></button>
@@ -528,6 +655,7 @@
     if (m.role === 'user'){
       (m.images||[]).forEach(img => { const i=document.createElement('img'); i.className='msg-img'; i.src=`data:${img.mime};base64,${img.data}`; b.appendChild(i); });
       b.appendChild(document.createTextNode(m.text));
+      if (m.imagesOmitted && !(m.images||[]).length){ const o=document.createElement('div'); o.className='omitted'; o.textContent='🖼 Картинка осталась на другом устройстве'; b.appendChild(o); }
     } else {
       b.innerHTML = `<div class="name">Noob Master.AI</div><div class="content">${m.error ? `<div class="error">${esc(m.text)}</div>` : md(m.text || '')}</div>
         <div class="actions"><button data-act="copy">📋 Копировать</button>${idx === cur().messages.length-1 && !m.images ? '<button data-act="regen">🔄 Заново</button>' : ''}</div>`;
@@ -544,11 +672,12 @@
         download.onclick = () => {
           const a = document.createElement('a');
           a.href = image.src;
-          a.download = `noob-master-image-${Date.now()}-${imageIndex + 1}.png`;
+          a.download = `noob-master-image-${Date.now()}-${imageIndex + 1}.${/png/.test(img.mime) ? 'png' : 'jpg'}`;
           a.click();
         };
         b.insertBefore(download, b.querySelector('.actions'));
       });
+      if (m.imagesOmitted && !(m.images||[]).length){ const o=document.createElement('div'); o.className='omitted'; o.textContent='🖼 Картинка осталась на другом устройстве (слишком большая для синхронизации)'; b.insertBefore(o, b.querySelector('.actions')); }
       b.querySelector('[data-act="copy"]').onclick = () => { navigator.clipboard.writeText(m.text || ''); toast('Скопировано'); };
       const rg = b.querySelector('[data-act="regen"]'); if (rg) rg.onclick = regenerate;
     }
@@ -681,22 +810,28 @@
     button.textContent = '⏳ Генерация…';
 
     try {
-      const response = await fetch('https://api.openai.com/v1/images/generations', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': 'Bearer ' + openAIKey
-        },
-        body: JSON.stringify({
-          model: 'gpt-image-2.6-flare',
-          prompt: prompt + '. Create a polished, high-quality image.',
-          size: size,
-          n: 1,
-          quality: 'medium',
-          output_format: 'png'
-        })
-      });
-      const result = await response.json().catch(() => ({}));
+      const IMAGE_MODELS = ['gpt-image-2.6-flare', 'gpt-image-1'];
+      let response, result;
+      for (let mi = 0; mi < IMAGE_MODELS.length; mi++){
+        response = await fetch('https://api.openai.com/v1/images/generations', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer ' + openAIKey
+          },
+          body: JSON.stringify({
+            model: IMAGE_MODELS[mi],
+            prompt: prompt + '. Create a polished, high-quality image.',
+            size: size,
+            n: 1,
+            quality: 'medium',
+            output_format: 'png'
+          })
+        });
+        result = await response.json().catch(() => ({}));
+        const modelProblem = [400, 403, 404].includes(response.status) && /model/i.test((result.error && (result.error.message || result.error.code)) || '');
+        if (!(modelProblem && mi < IMAGE_MODELS.length - 1)) break;
+      }
       if (!response.ok) {
         const detail = result.error?.message || '';
         if (response.status === 401) throw new Error('API-ключ OpenAI неверный или отозван. Проверь его в настройках.');
@@ -705,8 +840,9 @@
         if (response.status === 400) throw new Error('OpenAI не принял запрос: ' + detail);
         throw new Error('Ошибка OpenAI (' + response.status + '): ' + detail);
       }
-      const imageData = result.data?.[0]?.b64_json;
-      if (!imageData) throw new Error('OpenAI вернул ответ без изображения. Попробуй ещё раз.');
+      const rawImage = result.data?.[0]?.b64_json;
+      if (!rawImage) throw new Error('OpenAI вернул ответ без изображения. Попробуй ещё раз.');
+      const compact = await compressGeneratedImage(rawImage, 'image/png');
 
       let chat = cur();
       if (!chat) {
@@ -719,7 +855,7 @@
       chat.messages.push({
         role: 'assistant',
         text: 'Готово! Изображение создано прямо в Noob Master.AI.',
-        images: [{ mime: 'image/png', data: imageData }]
+        images: [compact]
       });
       save();
       renderAll();
@@ -788,7 +924,7 @@
     for (let i = messages.length - 1; i >= 0; i--){ const sz = (messages[i].images || []).reduce((n, x) => n + x.data.length, 0); if (sz && sz <= budget){ budget -= sz; ok.add(messages[i]); } }
     return messages.filter(m => !m.error && m.text !== undefined).map(m => {
       const parts = [];
-      (ok.has(m) ? m.images : []).forEach(img => parts.push({ inline_data: { mime_type: img.mime, data: img.data } }));
+      (ok.has(m) && m.role === 'user' ? m.images : []).forEach(img => parts.push({ inline_data: { mime_type: img.mime, data: img.data } }));
       if (m.text) parts.push({ text: m.text });
       return { role: m.role === 'user' ? 'user' : 'model', parts };
     }).filter(c => c.parts.length);
@@ -847,19 +983,32 @@
         if(!botMsg.text)throw new Error('Пустой ответ. Попробуй другую бесплатную модель.');
         return;
       }
-      const res = await fetchRetry(content, `https://generativelanguage.googleapis.com/v1beta/models/${model}:streamGenerateContent?alt=sse`, {
-        method:'POST',
-        headers:{ 'Content-Type':'application/json', 'x-goog-api-key': apiKey },
-        body: JSON.stringify(body),
-        signal: controller.signal
-      });
+      let gm = model, res;
+      for (let attempt = 0; ; attempt++){
+        res = await fetchRetry(content, `https://generativelanguage.googleapis.com/v1beta/models/${gm}:streamGenerateContent?alt=sse`, {
+          method:'POST',
+          headers:{ 'Content-Type':'application/json', 'x-goog-api-key': apiKey },
+          body: JSON.stringify(body),
+          signal: controller.signal
+        });
+        if (res.status === 404 && attempt === 0){
+          await loadModels();
+          const nm = geminiList.some(m => m.id === gm) ? null : (geminiList.find(m => /flash/.test(m.id) && !/lite/.test(m.id)) || geminiList[0] || {}).id;
+          if (nm && nm !== gm){
+            $('model').value = nm; localStorage.setItem(LS.model, nm);
+            content.innerHTML = '<div style="color:var(--muted);font-size:13px;margin-top:6px">Модель «' + esc(gm) + '» больше недоступна — переключаюсь на «' + esc(nm) + '»…</div>';
+            gm = nm; continue;
+          }
+        }
+        break;
+      }
       if (!res.ok){
         let msg = `Ошибка ${res.status}`;
         try{ const j = await res.json(); msg += ': ' + (j.error?.message || ''); }catch(_){}
         if (res.status===400 && /API key/i.test(msg)) msg = 'Неверный ключ GEMINI. Проверь его в настройках 🔑';
         if (res.status===403) msg = 'Доступ запрещён (403). Проверь ключ GEMINI и что Gemini API включён.';
         if (res.status===503) msg = 'Модель перегружена (503) — это на стороне Google, а не ошибка ключа. Подожди минуту и нажми «Заново» или выбери другую модель сверху ↑';
-        if (res.status===404) msg = 'Модель «' + model + '» недоступна для твоего ключа. Выбери другую в списке сверху ↑';
+        if (res.status===404) msg = 'Модель «' + gm + '» недоступна для твоего ключа. Выбери другую в списке сверху ↑';
         if (res.status===429) msg = 'Слишком много запросов или исчерпан лимит (429). Подожди немного или выбери другую модель.';
         throw new Error(msg);
       }
@@ -928,11 +1077,245 @@
     save(); renderAll(); await ask();
   }
 
+
+  /* ---------- Google-аккаунт и синхронизация (Firebase) ---------- */
+  function parseFbConfig(t){
+    t = (t || '').trim(); if (!t) return null;
+    const m = t.match(/\{[\s\S]*\}/);
+    if (!m) throw new Error('Не нашёл конфиг: скопируй весь блок firebaseConfig с фигурными скобками { }');
+    let o;
+    try{ o = JSON.parse(m[0]); }
+    catch(_){
+      try{
+        o = JSON.parse(m[0].replace(/\/\/[^\n]*/g, '').replace(/([{,]\s*)([A-Za-z_$][\w$]*)\s*:/g, '$1"$2":').replace(/'/g, '"').replace(/,\s*}/g, '}'));
+      }catch(_){ throw new Error('Конфиг не распознан. Скопируй блок firebaseConfig целиком.'); }
+    }
+    if (!o.apiKey || !o.authDomain || !o.projectId) throw new Error('В конфиге не хватает apiKey, authDomain или projectId');
+    return o;
+  }
+  function getFbConfig(){ if (FIREBASE_CONFIG) return FIREBASE_CONFIG; try{ return parseFbConfig(localStorage.getItem(LS.fb)); }catch(_){ return null; } }
+
+  const cloud = { auth:null, db:null, user:null, ready:false, unsubChats:null, unsubProfile:null, profileLoaded:false, dirty:new Set(), deleted:new Set(), timer:null };
+  const sigs = new Map();
+  const sigOf = c => JSON.stringify([c.title, c.messages.map(m => [m.role, m.text || '', !!m.error, (m.images || []).length])]);
+  const userRef = () => cloud.db.collection('users').doc(cloud.user.uid);
+
+  function setSync(state, text){
+    const el = $('accSync'); if (!el) return;
+    el.className = state === 'ok' ? 'ok' : state === 'err' ? 'err' : '';
+    el.textContent = text || (state === 'ok' ? '☁️ Чаты синхронизированы' : state === 'err' ? 'Ошибка синхронизации' : 'Синхронизирую…');
+  }
+  function cloudErrText(e){
+    const c = (e && e.code) || '';
+    if (c.includes('unauthorized-domain')) return 'Домен ' + location.hostname + ' не разрешён. В Firebase: Authentication → Settings → Authorized domains → добавь его.';
+    if (c.includes('operation-not-allowed')) return 'Вход через Google не включён. В Firebase: Authentication → Sign-in method → Google → Включить.';
+    if (c.includes('operation-not-supported') || location.protocol === 'file:') return 'Вход через Google работает только когда сайт открыт по https-ссылке, а не как файл.';
+    if (c.includes('network-request-failed') || c === 'unavailable') return 'Нет связи с сервером Google. Проверь интернет.';
+    if (c.includes('permission-denied')) return 'Firestore отклонил доступ. Вставь правила из ⚙️ Настроек (Firestore → Rules → Publish).';
+    if (c.includes('not-found') || c.includes('failed-precondition')) return 'База Firestore не создана. В Firebase: Firestore Database → Создать базу данных.';
+    if (c.includes('invalid-api-key') || c.includes('api-key-not-valid')) return 'Неверный apiKey в конфиге Firebase.';
+    if (c.includes('web-storage-unsupported')) return 'Браузер блокирует хранилище. Открой сайт в обычном Chrome (не во встроенном браузере приложения).';
+    return (e && e.message) || 'Неизвестная ошибка';
+  }
+
+  function toCloud(c){
+    const msgs = c.messages.map(m => {
+      const o = { role: m.role, text: m.text || '' };
+      if (m.error) o.error = true;
+      if (m.images && m.images.length) o.images = m.images.map(i => ({ mime: i.mime, data: i.data }));
+      if (m.imagesOmitted) o.imagesOmitted = m.imagesOmitted;
+      return o;
+    });
+    const doc = { title: c.title || 'Чат', updated: c.updated || Date.now(), messages: msgs };
+    if (JSON.stringify(doc).length > 900000){
+      doc.messages = msgs.map(m => { if (!m.images) return m; const r = { ...m }; delete r.images; r.imagesOmitted = m.images.length; return r; });
+    }
+    return doc;
+  }
+  function cloudTrack(){
+    if (!cloud.user || !cloud.ready) return;
+    const now = Date.now();
+    chats.forEach((c, i) => {
+      const s = sigOf(c);
+      if (sigs.get(c.id) === s) return;
+      c.updated = sigs.has(c.id) ? now : (c.updated || now - i);
+      sigs.set(c.id, s); cloud.dirty.add(c.id); cloud.deleted.delete(c.id);
+    });
+    for (const id of [...sigs.keys()]) if (!chats.some(c => c.id === id)){ sigs.delete(id); cloud.deleted.add(id); cloud.dirty.delete(id); }
+    if ((cloud.dirty.size || cloud.deleted.size) && !cloud.timer) cloud.timer = setTimeout(cloudFlush, 800);
+  }
+  async function cloudFlush(){
+    clearTimeout(cloud.timer); cloud.timer = null;
+    if (!cloud.user || !cloud.ready) return;
+    const col = userRef().collection('chats'), ops = [];
+    cloud.deleted.forEach(id => ops.push(col.doc(id).delete()));
+    cloud.dirty.forEach(id => { const c = chats.find(x => x.id === id); if (c) ops.push(col.doc(id).set(toCloud(c))); });
+    cloud.deleted.clear(); cloud.dirty.clear();
+    if (!ops.length) return;
+    setSync('sync');
+    try{ await Promise.all(ops); setSync('ok'); }
+    catch(e){ setSync('err'); toast(cloudErrText(e)); }
+  }
+  function cloudPushProfile(fields){
+    if (!cloud.user || !cloud.profileLoaded) return;
+    userRef().set({ ...fields, updated: Date.now() }, { merge: true }).catch(e => { setSync('err'); toast(cloudErrText(e)); });
+  }
+  function persistLocal(){
+    try{ localStorage.setItem(LS.chats, JSON.stringify(chats)); }catch(_){}
+    localStorage.setItem(LS.cur, currentId || '');
+  }
+
+  const PROFILE_FIELDS = [['gemini', 'key'], ['openrouter', 'openrouter'], ['openai', 'openai'], ['sys', 'sys']];
+  function getField(f){ return f === 'gemini' ? apiKey : f === 'openrouter' ? openRouterKey : f === 'openai' ? openAIKey : (localStorage.getItem(LS.sys) || ''); }
+  function setField(f, v){
+    if (f === 'gemini') apiKey = v; else if (f === 'openrouter') openRouterKey = v; else if (f === 'openai') openAIKey = v;
+    const k = LS[PROFILE_FIELDS.find(x => x[0] === f)[1]];
+    v ? localStorage.setItem(k, v) : localStorage.removeItem(k);
+  }
+  function applyProfile(d, first){
+    const upload = {}; let geminiChanged = false, inserted = false;
+    PROFILE_FIELDS.forEach(([f]) => {
+      const local = getField(f), has = typeof d[f] === 'string';
+      if (has && (d[f] || !first)){
+        if (d[f] !== local){ if (f === 'gemini' && !local) localStorage.removeItem(LS.model); setField(f, d[f]); if (f === 'gemini') geminiChanged = true; if (d[f] && f !== 'sys') inserted = true; }
+      } else if (first && local){ upload[f] = local; }
+    });
+    if (Object.keys(upload).length) userRef().set({ ...upload, updated: Date.now() }, { merge: true }).catch(() => {});
+    updateKeyUI();
+    if (geminiChanged) loadModels();
+    if (inserted) toast('Ключи подставлены из аккаунта Google ✅');
+    if (!busy) renderAll();
+  }
+
+  function applyRemoteChats(snap){
+    let changed = false;
+    snap.docChanges().forEach(ch => {
+      if (ch.doc.metadata.hasPendingWrites) return;
+      const id = ch.doc.id;
+      if (ch.type === 'removed'){
+        if (busy && id === currentId) return;
+        if (chats.some(c => c.id === id)){ chats = chats.filter(c => c.id !== id); if (currentId === id) currentId = null; changed = true; }
+        sigs.delete(id); return;
+      }
+      const d = ch.doc.data() || {};
+      const local = chats.find(c => c.id === id);
+      if (local && (local.updated || 0) >= (d.updated || 0)) return;
+      if (busy && id === currentId) return;
+      const messages = (d.messages || []).map((m, i) => {
+        const o = { role: m.role, text: m.text || '' };
+        if (m.error) o.error = true;
+        if (m.images && m.images.length) o.images = m.images;
+        else if (m.imagesOmitted){
+          const lm = local && local.messages[i];
+          if (lm && lm.role === m.role && (lm.text || '') === o.text && lm.images) o.images = lm.images;
+          else o.imagesOmitted = m.imagesOmitted;
+        }
+        return o;
+      });
+      const merged = { id, title: d.title || 'Чат', updated: d.updated || 0, messages };
+      if (local) Object.assign(local, merged); else chats.push(merged);
+      sigs.set(id, sigOf(merged)); changed = true;
+    });
+    if (changed){
+      chats.sort((a, b) => (b.updated || 0) - (a.updated || 0));
+      if (currentId && !cur()) currentId = null;
+      persistLocal();
+      if (busy) renderList(); else renderAll();
+    }
+  }
+
+  function clearLocalData(){
+    chats = []; currentId = null; apiKey = ''; openRouterKey = ''; openAIKey = '';
+    [LS.chats, LS.cur, LS.key, LS.openrouter, LS.openai, LS.sys].forEach(k => localStorage.removeItem(k));
+    sigs.clear(); cloud.dirty.clear(); cloud.deleted.clear();
+  }
+
+  function showAccount(u){
+    $('signInBtn').style.display = u ? 'none' : '';
+    $('accUser').hidden = !u;
+    $('keyStoreNote').textContent = u ? 'Ключ сохранится в твоём аккаунте Google и подставится сам на других устройствах.' : 'Ключ хранится в твоём браузере. Войди через Google — и он будет подставляться сам на всех устройствах.';
+    if (!u) return;
+    $('accName').textContent = u.displayName || u.email || 'Google-аккаунт';
+    if (u.photoURL){ $('accPhoto').src = u.photoURL; $('accPhoto').style.display = ''; } else $('accPhoto').style.display = 'none';
+  }
+
+  function onSignedIn(u){
+    cloud.user = u; cloud.ready = false; cloud.profileLoaded = false;
+    showAccount(u); setSync('sync', 'Загружаю чаты…');
+    const owner = localStorage.getItem(LS.owner);
+    if (owner && owner !== u.uid){ clearLocalData(); fillModels(); updateKeyUI(); renderAll(); }
+    localStorage.setItem(LS.owner, u.uid);
+    let firstProfile = true;
+    cloud.unsubProfile = userRef().onSnapshot(doc => {
+      if (doc.metadata.hasPendingWrites) return;
+      applyProfile(doc.data() || {}, firstProfile); firstProfile = false; cloud.profileLoaded = true;
+    }, e => { setSync('err'); toast(cloudErrText(e)); });
+    let firstChats = true;
+    cloud.unsubChats = userRef().collection('chats').onSnapshot(snap => {
+      applyRemoteChats(snap);
+      if (firstChats){ firstChats = false; cloud.ready = true; save(); setSync('ok'); }
+    }, e => { setSync('err', 'Нет доступа к облаку'); toast(cloudErrText(e)); });
+  }
+  function onSignedOut(){
+    if (cloud.unsubChats) cloud.unsubChats();
+    if (cloud.unsubProfile) cloud.unsubProfile();
+    cloud.unsubChats = cloud.unsubProfile = null;
+    cloud.user = null; cloud.ready = false; cloud.profileLoaded = false;
+    showAccount(null);
+  }
+
+  const loadScript = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => no(new Error('не удалось загрузить модуль входа')); document.head.appendChild(s); });
+  let cloudStarting = null;
+  function startCloud(){
+    if (cloudStarting) return cloudStarting;
+    const cfg = getFbConfig(); if (!cfg) return Promise.resolve(false);
+    const V = 'https://www.gstatic.com/firebasejs/10.14.1/';
+    cloudStarting = (async () => {
+      await loadScript(V + 'firebase-app-compat.js');
+      await Promise.all([loadScript(V + 'firebase-auth-compat.js'), loadScript(V + 'firebase-firestore-compat.js')]);
+      const app = firebase.apps.length ? firebase.app() : firebase.initializeApp(cfg);
+      cloud.auth = app.auth(); cloud.db = app.firestore();
+      cloud.auth.useDeviceLanguage();
+      cloud.auth.getRedirectResult().catch(e => toast(cloudErrText(e)));
+      cloud.auth.onAuthStateChanged(u => { if (u){ if (!cloud.user || cloud.user.uid !== u.uid) onSignedIn(u); } else if (cloud.user) onSignedOut(); });
+      return true;
+    })().catch(e => { cloudStarting = null; toast('Облако недоступно: ' + e.message); return false; });
+    return cloudStarting;
+  }
+
+  $('signInBtn').onclick = async () => {
+    if (location.protocol === 'file:'){ alert('Вход через Google работает, только когда сайт открыт по https-ссылке (например, GitHub Pages или Netlify). Когда сайт открыт как файл, Google вход блокирует.'); return; }
+    if (!getFbConfig()){ $('openSettings').click(); toast('Сначала один раз подключи облако — инструкция в настройках'); setTimeout(() => $('fbConfig').focus(), 200); return; }
+    if (!(await startCloud())) return;
+    const provider = new firebase.auth.GoogleAuthProvider();
+    provider.setCustomParameters({ prompt: 'select_account' });
+    try{ await cloud.auth.signInWithPopup(provider); }
+    catch(e){
+      const c = e.code || '';
+      if (c.includes('popup-closed') || c.includes('cancelled-popup')) return;
+      if (c.includes('popup-blocked')){ try{ await cloud.auth.signInWithRedirect(provider); }catch(e2){ alert(cloudErrText(e2)); } return; }
+      alert(cloudErrText(e));
+    }
+  };
+  $('signOutBtn').onclick = async () => {
+    if (busy){ toast('Дождись окончания ответа'); return; }
+    if (!confirm('Выйти из аккаунта?\n\nЧаты и ключи останутся в аккаунте Google и вернутся при следующем входе. С этого устройства они будут убраны.')) return;
+    await cloudFlush();
+    onSignedOut();
+    try{ await cloud.auth.signOut(); }catch(_){}
+    clearLocalData(); localStorage.removeItem(LS.owner);
+    fillModels(); updateKeyUI(); renderAll(); toast('Ты вышел из аккаунта');
+  };
+  window.addEventListener('pagehide', () => { if (cloud.timer) cloudFlush(); });
+
   /* ---------- init ---------- */
+  showAccount(null);
   updateKeyUI();
   if (currentId && !cur()) currentId = null;
   renderAll();
   loadModels();
+  loadFreeModels();
+  if (getFbConfig() && location.protocol !== 'file:') startCloud();
   
 })();
 </script>
