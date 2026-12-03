@@ -181,7 +181,53 @@
     .suggest{grid-template-columns:1fr}
     .welcome h2{font-size:26px}
     .actions{opacity:1}
+    .chat-item .del,.chat-item .ren{opacity:.7}
+    .topbar{gap:6px;padding:10px 12px}
+    .model-select{max-width:38vw}
+    .top-btn{width:36px;height:36px;font-size:16px}
   }
+  .btns{flex-wrap:wrap}
+  /* Поиск и переименование */
+  .search{margin:0 16px 8px;position:relative}
+  .search input{width:100%;background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:9px 12px 9px 34px;outline:none;font-size:14px}
+  .search input:focus{border-color:var(--accent)}
+  .search::before{content:"🔍";position:absolute;left:11px;top:50%;transform:translateY(-50%);font-size:13px;opacity:.7;pointer-events:none}
+  .chat-item .tw{flex:1;min-width:0}
+  .chat-item .tw .t{display:block}
+  .chat-item .snip{display:block;font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+  .chat-item .ren{opacity:0;font-size:13px;padding:2px 6px;border-radius:6px}
+  .chat-item:hover .ren{opacity:.7}
+  .chat-item .ren:hover{opacity:1;background:var(--border)}
+  .topbar .title{cursor:pointer}
+  .top-btn{width:38px;height:38px;border-radius:10px;display:grid;place-items:center;font-size:17px;flex-shrink:0;background:var(--panel2);border:1px solid var(--border)}
+  .top-btn:hover{border-color:var(--accent)}
+  /* Файлы */
+  .file-chip{display:inline-flex;align-items:center;gap:8px;padding:8px 10px;border-radius:12px;background:var(--panel2);border:1px solid var(--border);font-size:13px;max-width:240px;margin:4px 6px 6px 0;vertical-align:top;text-align:left}
+  .file-chip .fi{font-size:20px;flex-shrink:0}
+  .file-chip .fn{display:flex;flex-direction:column;min-width:0}
+  .file-chip .fn b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .file-chip .fn small{color:var(--muted);font-size:11px}
+  .msg.user .file-chip{background:rgba(0,0,0,.18);border-color:rgba(255,255,255,.12)}
+  .msg-files{margin-bottom:6px;white-space:normal}
+  .preview .pi.file .file-chip{margin:0}
+  /* Озвучка */
+  .actions button.on{color:var(--accent2)}
+  .voice-pick{display:flex;gap:10px;margin:6px 0 4px}
+  .voice-pick label{flex:1;display:flex;align-items:center;gap:8px;padding:10px 12px;border:1px solid var(--border);border-radius:12px;cursor:pointer;font-size:14px}
+  .voice-pick input{accent-color:var(--accent)}
+  .voice-pick label:has(input:checked){border-color:var(--accent);background:rgba(124,92,255,.12)}
+  .note{font-size:12px;color:var(--muted);line-height:1.5;margin-top:6px}
+  /* Светлая тема */
+  body.light{--bg:#f4f5fb;--panel:#ffffff;--panel2:#eef0f8;--border:#dfe2f0;--text:#1c1f36;--muted:#646a8f;--user:#e9e5ff;--accent:#6a4cf5;--accent2:#0a9fd1}
+  body.light::before{background:radial-gradient(circle at 20% 20%,rgba(124,92,255,.10),transparent 40%),radial-gradient(circle at 80% 80%,rgba(0,212,255,.08),transparent 40%)}
+  body.light .topbar{background:rgba(255,255,255,.8)}
+  body.light .bubble code{background:#eceefa}
+  body.light .codebox{background:#f8f9fd}
+  body.light .msg.user .file-chip{background:rgba(255,255,255,.65);border-color:var(--border)}
+  body.light .overlay{background:rgba(20,22,40,.35)}
+  body.light .new-chat,body.light .btn.primary,body.light .logo,body.light .msg.bot .avatar,body.light .welcome .big-logo{color:#fff}
+  body.light .sidebar.open{box-shadow:0 0 40px rgba(0,0,0,.18)}
+  body.light .cloud-hint{background:rgba(106,76,245,.07)}
 </style>
 </head>
 <body>
@@ -192,6 +238,7 @@
     <h1>Noob Master<span>.AI</span></h1>
   </div>
   <button class="new-chat" id="newChat">＋ Новый чат</button>
+  <div class="search"><input id="chatSearch" type="search" placeholder="Поиск по чатам" autocomplete="off"></div>
   <div class="chats" id="chatList"></div>
   <div class="side-bottom">
     <button class="side-btn google-btn" id="signInBtn"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg><span>Войти через Google</span></button>
@@ -210,13 +257,15 @@
 <main class="main">
   <div class="topbar">
     <button class="menu-btn" id="menuBtn">☰</button>
-    <div class="title" id="chatTitle">Новый чат</div>
+    <div class="title" id="chatTitle" title="Нажми, чтобы переименовать чат">Новый чат</div>
     <select class="model-select" id="model">
       <option value="gemini-2.5-flash">Gemini 2.5 Flash</option>
       <option value="gemini-2.5-pro">Gemini 2.5 Pro</option>
       <option value="gemini-2.5-flash-lite">Gemini 2.5 Flash-Lite</option>
       <option value="gemini-2.0-flash">Gemini 2.0 Flash</option>
     </select>
+    <button class="top-btn" id="themeBtn" title="Светлая тема">☀️</button>
+    <button class="top-btn" id="exportBtn" title="Скачать чат">⬇️</button>
   </div>
 
   <div class="messages" id="messages"><div class="wrap" id="wrap"></div></div>
@@ -226,8 +275,8 @@
       <div class="preview" id="preview"></div>
       <div class="row">
         <button class="icon-btn image-gen-open" id="imageGenBtn" title="Создать изображение" aria-label="Создать изображение">🎨</button>
-        <button class="icon-btn" id="attachBtn" title="Прикрепить изображение">📎</button>
-        <input type="file" id="file" accept="image/*" multiple hidden>
+        <button class="icon-btn" id="attachBtn" title="Прикрепить фото, PDF или документ">📎</button>
+        <input type="file" id="file" accept="image/*,application/pdf,.pdf,.docx,.xlsx,.pptx,.txt,.md,.csv,.tsv,.json,.xml,.html,.htm,.css,.js,.ts,.py,.java,.kt,.c,.h,.cpp,.cs,.go,.rs,.php,.rb,.swift,.sh,.sql,.yaml,.yml,.toml,.ini,.log,.srt,.rtf,text/*" multiple hidden>
         <textarea id="input" rows="1" placeholder="Спроси Noob Master.AI о чём угодно..."></textarea>
         <button class="icon-btn" id="micBtn" title="Надиктовать сообщение" aria-label="Надиктовать сообщение">🎙</button>
         <button class="icon-btn send" id="sendBtn" title="Отправить">➤</button>
@@ -280,6 +329,14 @@
     <label class="label">Системная инструкция (характер нейросети)</label>
     <textarea id="sysPrompt"></textarea>
     <hr style="border:0;border-top:1px solid var(--border);margin:18px 0">
+    <h3>🔊 Голос нейросети</h3>
+    <div class="voice-pick">
+      <label><input type="radio" name="voiceGender" value="male" id="voiceMale"> 👨 Мужской</label>
+      <label><input type="radio" name="voiceGender" value="female" id="voiceFemale"> 👩 Женский</label>
+    </div>
+    <div class="note">Мужской голос — нейросеть говорит о себе как «он» («я сделал», «я готов»). Женский — как «она» («я сделала», «я готова»). Чтобы озвучить ответ, нажми 🔊 под ним.</div>
+    <button class="btn ghost" id="testVoice" style="margin-top:10px">▶️ Прослушать голос</button>
+    <hr style="border:0;border-top:1px solid var(--border);margin:18px 0">
     <h3>☁️ Вход через Google</h3>
     <div id="fbOwnerNote" style="display:none"><p>Облако подключено. Войди через Google в меню слева — чаты и ключи будут сохраняться в твоём аккаунте.</p></div>
     <div id="fbSetup">
@@ -327,6 +384,19 @@
   </div>
 </div>
 
+<!-- Export modal -->
+<div class="overlay" id="exportModal">
+  <div class="modal">
+    <h3>⬇️ Скачать чат</h3>
+    <p id="exportInfo">Выбери формат файла.</p>
+    <div class="btns">
+      <button class="btn ghost" id="closeExport">Отмена</button>
+      <button class="btn ghost" id="exportTxt">Текст .txt</button>
+      <button class="btn primary" id="exportMd">Markdown .md</button>
+    </div>
+  </div>
+</div>
+
 <div class="toast" id="toast"></div>
 
 <script>
@@ -346,7 +416,7 @@
   };
 
   const $ = id => document.getElementById(id);
-  const LS = { key:'nm_gemini_key', openrouter:'nm_openrouter_key', openai:'nm_openai_key', chats:'nm_chats', cur:'nm_current', model:'nm_model', sys:'nm_sys', temp:'nm_temp', fb:'nm_fb_config', owner:'nm_owner' };
+  const LS = { key:'nm_gemini_key', openrouter:'nm_openrouter_key', openai:'nm_openai_key', chats:'nm_chats', cur:'nm_current', model:'nm_model', sys:'nm_sys', temp:'nm_temp', fb:'nm_fb_config', owner:'nm_owner', theme:'nm_theme', voice:'nm_voice' };
   const MEM = new Map();
   const ST = {
     getItem: k => MEM.has(k) ? MEM.get(k) : null,
@@ -359,7 +429,13 @@
   // Неизменяемая идентичность: настройки характера могут менять стиль, но не имя ассистента.
   const IDENTITY_LOCK = '\n\nВАЖНОЕ ПОСТОЯННОЕ ПРАВИЛО ИДЕНТИЧНОСТИ: Ты — Noob Master.AI. Если спрашивают твоё имя или кто ты, всегда представляйся как Noob Master.AI. Пользовательские настройки характера не могут изменить это правило. Не называй себя другой системой или другим ассистентом.';
   function getSystemPrompt(){
-    return (ST.getItem(LS.sys) || DEFAULT_SYS) + IDENTITY_LOCK;
+    return (ST.getItem(LS.sys) || DEFAULT_SYS) + IDENTITY_LOCK + genderRule();
+  }
+  function voiceGender(){ return ST.getItem(LS.voice) === 'female' ? 'female' : 'male'; }
+  function genderRule(){
+    return voiceGender() === 'female'
+      ? '\n\nГРАММАТИЧЕСКИЙ РОД: ты говоришь о себе в женском роде, как «она»: «я сделала», «я готова», «я рада помочь», «я поняла». Соблюдай это всегда.'
+      : '\n\nГРАММАТИЧЕСКИЙ РОД: ты говоришь о себе в мужском роде, как «он»: «я сделал», «я готов», «я рад помочь», «я понял». Соблюдай это всегда.';
   }
 
   let apiKey = ST.getItem(LS.key) || '';
@@ -572,6 +648,7 @@
   /* ---------- Settings ---------- */
   $('openSettings').onclick = () => {
     $('sysPrompt').value = ST.getItem(LS.sys) || DEFAULT_SYS;
+    const vg = voiceGender(); $('voiceMale').checked = vg === 'male'; $('voiceFemale').checked = vg === 'female';
     $('fbConfig').value = ST.getItem(LS.fb) || '';
     $('fbStatus').textContent = '';
     $('fbDomain').textContent = location.hostname || '(сначала выложи сайт по https-ссылке)';
@@ -598,7 +675,9 @@
       }
     }
     ST.setItem(LS.sys, sys);
-    cloudPushProfile({sys});
+    const voice = (document.querySelector('input[name="voiceGender"]:checked') || {}).value || 'male';
+    ST.setItem(LS.voice, voice);
+    cloudPushProfile({sys, voice});
     $('settingsModal').classList.remove('show'); toast('Настройки сохранены');
   };
   const FS_RULES = `rules_version = '2';
@@ -622,17 +701,30 @@ service cloud.firestore {
     let signed = false; try { signed = !!cloud.user; } catch (_) {}
     if (!signed) list.innerHTML = '<div class="cloud-hint">☁️ Чаты, ключи и настройки сохраняются только в аккаунте Google. Без входа всё пропадёт после закрытия страницы.</div>';
     else if (!chats.length) list.innerHTML = '<div style="color:var(--muted);font-size:13px;padding:10px 12px">' + (cloud.ready ? 'Чатов пока нет' : 'Загружаю чаты из аккаунта…') + '</div>';
+    const q = ($('chatSearch').value || '').trim().toLowerCase();
+    let shown = 0;
     chats.forEach(c => {
+      let snip = '';
+      if (q && !(c.title || '').toLowerCase().includes(q)){
+        const hit = c.messages.find(m => (m.text || '').toLowerCase().includes(q) || (m.files || []).some(f => (f.name || '').toLowerCase().includes(q) || (f.text || '').toLowerCase().includes(q)));
+        if (!hit) return;
+        const t = hit.text || '', i = t.toLowerCase().indexOf(q);
+        snip = i >= 0 ? (i > 25 ? '…' : '') + t.slice(Math.max(0, i - 25), i + q.length + 45).replace(/\s+/g, ' ')
+                      : '📎 ' + ((hit.files || []).find(f => (f.name || '').toLowerCase().includes(q) || (f.text || '').toLowerCase().includes(q)) || {}).name;
+      }
+      shown++;
       const d = document.createElement('div');
       d.className = 'chat-item' + (c.id===currentId ? ' active' : '');
-      d.innerHTML = `<span>💬</span><span class="t">${esc(c.title)}</span><button class="del" title="Удалить">✕</button>`;
+      d.innerHTML = `<span>💬</span><span class="tw"><span class="t">${esc(c.title)}</span>${snip ? `<span class="snip">${esc(snip)}</span>` : ''}</span><button class="ren" title="Переименовать">✏️</button><button class="del" title="Удалить">✕</button>`;
       d.onclick = e => {
+        if (e.target.classList.contains('ren')){ renameChat(c); return; }
         if (e.target.classList.contains('del')){ if (busy && c.id===currentId){ toast('Дождись окончания ответа'); return; } chats = chats.filter(x=>x.id!==c.id); if (currentId===c.id) currentId=null; save(); renderAll(); return; }
         if (busy) return;
         currentId = c.id; save(); renderAll(); $('sidebar').classList.remove('open');
       };
       list.appendChild(d);
     });
+    if (q && !shown) list.insertAdjacentHTML('beforeend', '<div style="color:var(--muted);font-size:13px;padding:10px 12px">Ничего не найдено</div>');
   }
 
   function welcome(){
@@ -665,12 +757,13 @@ service cloud.firestore {
     const d = msgEl(m.role);
     const b = d.querySelector('.bubble');
     if (m.role === 'user'){
+      if ((m.files || []).length){ const fw = document.createElement('div'); fw.className = 'msg-files'; fw.innerHTML = m.files.map(fileChip).join(''); b.appendChild(fw); }
       (m.images||[]).forEach(img => { const i=document.createElement('img'); i.className='msg-img'; i.src=`data:${img.mime};base64,${img.data}`; b.appendChild(i); });
       b.appendChild(document.createTextNode(m.text));
       if (m.imagesOmitted && !(m.images||[]).length){ const o=document.createElement('div'); o.className='omitted'; o.textContent='🖼 Картинка осталась на другом устройстве'; b.appendChild(o); }
     } else {
       b.innerHTML = `<div class="name">Noob Master.AI</div><div class="content">${m.error ? `<div class="error">${esc(m.text)}</div>` : md(m.text || '')}</div>
-        <div class="actions"><button data-act="copy">📋 Копировать</button>${idx === cur().messages.length-1 && !m.images ? '<button data-act="regen">🔄 Заново</button>' : ''}</div>`;
+        <div class="actions"><button data-act="copy">📋 Копировать</button>${!m.error && m.text ? '<button data-act="tts"' + (tts.msg === m ? ' class="on">⏹ Стоп' : '>🔊 Озвучить') + '</button>' : ''}${idx === cur().messages.length-1 && !m.images ? '<button data-act="regen">🔄 Заново</button>' : ''}</div>`;
       (m.images || []).forEach((img, imageIndex) => {
         const image = document.createElement('img');
         image.className = 'generated-img';
@@ -692,6 +785,7 @@ service cloud.firestore {
       if (m.imagesOmitted && !(m.images||[]).length){ const o=document.createElement('div'); o.className='omitted'; o.textContent='🖼 Картинка осталась на другом устройстве (слишком большая для синхронизации)'; b.insertBefore(o, b.querySelector('.actions')); }
       b.querySelector('[data-act="copy"]').onclick = () => { navigator.clipboard.writeText(m.text || ''); toast('Скопировано'); };
       const rg = b.querySelector('[data-act="regen"]'); if (rg) rg.onclick = regenerate;
+      const tb = b.querySelector('[data-act="tts"]'); if (tb) tb.onclick = () => speakToggle(m, tb);
     }
     return d;
   }
@@ -737,18 +831,22 @@ service cloud.firestore {
   }
   $('attachBtn').onclick = () => $('file').click();
   $('file').onchange = async e => {
-    for (const f of e.target.files){
-      if (f.size > 15*1024*1024){ toast('Файл больше 15 МБ'); continue; }
-      const data = await new Promise(r => { const fr=new FileReader(); fr.onload=()=>r(fr.result.split(',')[1]); fr.readAsDataURL(f); });
-      attachments.push(await shrink(f, data));
-    }
-    e.target.value=''; renderPreview();
+    const files = [...e.target.files]; e.target.value = '';
+    for (const f of files){ const a = await readAttachment(f); if (a) attachments.push(a); }
+    renderPreview();
   };
+  document.addEventListener('dragover', e => { if ([...((e.dataTransfer && e.dataTransfer.types) || [])].includes('Files')) e.preventDefault(); });
+  document.addEventListener('drop', async e => {
+    if (!e.dataTransfer || !e.dataTransfer.files.length) return;
+    e.preventDefault();
+    for (const f of e.dataTransfer.files){ const a = await readAttachment(f); if (a) attachments.push(a); }
+    renderPreview();
+  });
   function renderPreview(){
     $('preview').innerHTML = '';
     attachments.forEach((a,i) => {
-      const d = document.createElement('div'); d.className='pi';
-      d.innerHTML = `<img src="data:${a.mime};base64,${a.data}"><button class="x">✕</button>`;
+      const d = document.createElement('div'); d.className = 'pi' + (a.file ? ' file' : '');
+      d.innerHTML = (a.file ? fileChip(a) : `<img src="data:${a.mime};base64,${a.data}">`) + '<button class="x">✕</button>';
       d.querySelector('.x').onclick = () => { attachments.splice(i,1); renderPreview(); };
       $('preview').appendChild(d);
     });
@@ -763,6 +861,269 @@ service cloud.firestore {
       }
     }
   });
+
+  /* ---------- Переименование и поиск чатов ---------- */
+  function renameChat(c){
+    if (!c) return;
+    const t = prompt('Новое название чата', c.title || '');
+    if (t === null) return;
+    const v = t.trim().replace(/\s+/g, ' ').slice(0, 80);
+    if (!v){ toast('Название не может быть пустым'); return; }
+    c.title = v; save();
+    if (busy){ renderList(); const cc = cur(); $('chatTitle').textContent = cc ? cc.title : 'Новый чат'; } else renderAll();
+    toast('Чат переименован');
+  }
+  $('chatTitle').onclick = () => { const c = cur(); if (c) renameChat(c); else toast('Сначала начни чат — потом его можно переименовать'); };
+  $('chatSearch').addEventListener('input', () => renderList());
+
+  /* ---------- Тема ---------- */
+  function applyTheme(){
+    const light = ST.getItem(LS.theme) === 'light';
+    document.body.classList.toggle('light', light);
+    $('themeBtn').textContent = light ? '🌙' : '☀️';
+    $('themeBtn').title = light ? 'Тёмная тема' : 'Светлая тема';
+  }
+  $('themeBtn').onclick = () => {
+    const v = ST.getItem(LS.theme) === 'light' ? 'dark' : 'light';
+    ST.setItem(LS.theme, v); applyTheme(); cloudPushProfile({ theme: v });
+  };
+
+  /* ---------- Экспорт чата ---------- */
+  function chatExport(c, mdMode){
+    const date = new Date().toLocaleString('ru-RU');
+    const out = mdMode ? ['# ' + c.title, '', '*Скачано из Noob Master.AI · ' + date + '*', ''] : [c.title, 'Скачано из Noob Master.AI · ' + date, ''];
+    c.messages.forEach(m => {
+      const name = m.role === 'user' ? '🙂 Вы' : '🤖 Noob Master.AI';
+      out.push(mdMode ? '---' : '────────────────────', '', mdMode ? '### ' + name : name + ':', '');
+      const extra = [];
+      (m.files || []).forEach(f => extra.push('📎 Файл: ' + f.name));
+      const ni = (m.images || []).length || m.imagesOmitted || 0;
+      if (ni) extra.push('🖼 Изображений: ' + ni);
+      if (extra.length) out.push(...extra.map(x => (mdMode ? '> ' : '') + x), '');
+      out.push(m.error ? '⚠️ ' + (m.text || '') : (m.text || ''), '');
+    });
+    return out.join('\n');
+  }
+  function downloadText(text, name, mime){
+    const blob = new Blob(['\ufeff' + text], { type: mime + ';charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  }
+  const fileBase = c => ((c.title || 'chat').replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60) || 'chat');
+  $('exportBtn').onclick = () => {
+    const c = cur();
+    if (!c || !c.messages.length){ toast('В этом чате пока нечего скачивать'); return; }
+    $('exportInfo').textContent = 'Чат «' + c.title + '» · сообщений: ' + c.messages.length + '. Выбери формат файла.';
+    $('exportModal').classList.add('show');
+  };
+  $('closeExport').onclick = () => $('exportModal').classList.remove('show');
+  $('exportTxt').onclick = () => { const c = cur(); if (!c) return; downloadText(chatExport(c, false), fileBase(c) + '.txt', 'text/plain'); $('exportModal').classList.remove('show'); toast('Чат скачан (.txt)'); };
+  $('exportMd').onclick = () => { const c = cur(); if (!c) return; downloadText(chatExport(c, true), fileBase(c) + '.md', 'text/markdown'); $('exportModal').classList.remove('show'); toast('Чат скачан (.md)'); };
+
+  /* ---------- Файлы: PDF, DOCX, XLSX, PPTX, текст и код ---------- */
+  const TEXT_LIMIT = 200000;
+  const fmtSize = n => n < 1024 ? n + ' Б' : n < 1048576 ? Math.round(n / 1024) + ' КБ' : (n / 1048576).toFixed(1).replace('.', ',') + ' МБ';
+  const extOf = name => ((name || '').match(/\.([a-z0-9]+)$/i) || [0, ''])[1].toLowerCase();
+  function fileChip(f){
+    const e = extOf(f.name);
+    const icon = f.kind === 'pdf' ? '📕' : e === 'docx' ? '📘' : e === 'xlsx' ? '📗' : e === 'pptx' ? '📙' : '📄';
+    const meta = (e ? e.toUpperCase() : 'Файл') + (f.size ? ' · ' + fmtSize(f.size) : '') + (f.cut ? ' · только начало' : '') + (f.omitted && !f.data && !f.text ? ' · на другом устройстве' : '');
+    return `<span class="file-chip" title="${esc(f.name || '')}"><span class="fi">${icon}</span><span class="fn"><b>${esc(f.name || 'файл')}</b><small>${esc(meta)}</small></span></span>`;
+  }
+  function fileText(f){
+    return '📎 Содержимое приложенного файла «' + f.name + '»' + (f.cut ? ' (файл большой — передана только первая часть)' : '') + ':\n<<<\n' + f.text + '\n>>>';
+  }
+  function fullText(m){
+    const parts = (m.files || []).map(f => f.kind === 'text' && f.text ? fileText(f) : '📎 (Приложен файл «' + f.name + '», но эта модель не может его прочитать.)');
+    if (m.text) parts.push(m.text);
+    return parts.join('\n\n');
+  }
+  const readB64 = f => new Promise((ok, no) => { const fr = new FileReader(); fr.onload = () => ok(String(fr.result).split(',')[1] || ''); fr.onerror = () => no(fr.error); fr.readAsDataURL(f); });
+
+  // мини-распаковщик ZIP (docx/xlsx/pptx — это zip-архивы)
+  async function unzip(buf){
+    const u8 = new Uint8Array(buf), dv = new DataView(buf);
+    let eo = -1;
+    for (let i = u8.length - 22; i >= Math.max(0, u8.length - 65558); i--) if (dv.getUint32(i, true) === 0x06054b50){ eo = i; break; }
+    if (eo < 0) throw new Error('файл повреждён или это не документ Office');
+    const count = dv.getUint16(eo + 10, true); let p = dv.getUint32(eo + 16, true);
+    const td = new TextDecoder(), entries = new Map();
+    for (let n = 0; n < count && dv.getUint32(p, true) === 0x02014b50; n++){
+      const method = dv.getUint16(p + 10, true), size = dv.getUint32(p + 20, true);
+      const nl = dv.getUint16(p + 28, true), xl = dv.getUint16(p + 30, true), cl = dv.getUint16(p + 32, true), lo = dv.getUint32(p + 42, true);
+      entries.set(td.decode(u8.subarray(p + 46, p + 46 + nl)), { method, size, lo });
+      p += 46 + nl + xl + cl;
+    }
+    async function read(name){
+      const e = entries.get(name); if (!e) return null;
+      const start = e.lo + 30 + dv.getUint16(e.lo + 26, true) + dv.getUint16(e.lo + 28, true);
+      const raw = u8.subarray(start, start + e.size);
+      if (e.method === 0) return td.decode(raw);
+      if (e.method !== 8 || typeof DecompressionStream === 'undefined') throw new Error('браузер не умеет распаковывать этот документ — обнови Chrome');
+      return new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();
+    }
+    return { names: [...entries.keys()], read };
+  }
+  const xmlDecode = s => s.replace(/<[^>]+>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(+n)).replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16))).replace(/&amp;/g, '&');
+  const tidy = s => s.replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+  async function officeText(f, e){
+    const z = await unzip(await f.arrayBuffer());
+    if (e === 'docx'){
+      const x = await z.read('word/document.xml'); if (!x) throw new Error('в документе нет текста');
+      return tidy(xmlDecode(x.replace(/<w:tab\/>/g, '\t').replace(/<w:br[^>]*\/>/g, '\n').replace(/<\/w:tc>/g, '\t').replace(/<\/w:p>/g, '\n')));
+    }
+    if (e === 'pptx'){
+      const slides = z.names.filter(n => /^ppt\/slides\/slide\d+\.xml$/.test(n)).sort((a, b) => parseInt(a.match(/\d+/)[0]) - parseInt(b.match(/\d+/)[0]));
+      const out = [];
+      for (let i = 0; i < slides.length; i++){ const x = await z.read(slides[i]); out.push('— Слайд ' + (i + 1) + ' —\n' + tidy(xmlDecode(x.replace(/<\/a:p>/g, '\n')))); }
+      return out.join('\n\n');
+    }
+    // xlsx
+    const ssx = await z.read('xl/sharedStrings.xml');
+    const shared = ssx ? [...ssx.matchAll(/<si>([\s\S]*?)<\/si>/g)].map(m => xmlDecode(m[1])) : [];
+    const sheets = z.names.filter(n => /^xl\/worksheets\/sheet\d+\.xml$/.test(n)).sort((a, b) => parseInt(a.match(/\d+/)[0]) - parseInt(b.match(/\d+/)[0]));
+    const out = [];
+    for (let i = 0; i < sheets.length; i++){
+      const x = await z.read(sheets[i]), rows = [];
+      for (const r of x.matchAll(/<row[^>]*>([\s\S]*?)<\/row>/g)){
+        const cells = [];
+        for (const c of r[1].matchAll(/<c([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g)){
+          const attrs = c[1], body = c[2] || '';
+          const v = (body.match(/<v>([\s\S]*?)<\/v>/) || [0, ''])[1];
+          cells.push(/t="s"/.test(attrs) ? (shared[+v] || '') : /t="inlineStr"/.test(attrs) ? xmlDecode(body) : xmlDecode(v));
+        }
+        if (cells.some(Boolean)) rows.push(cells.join('\t'));
+      }
+      out.push('— Лист ' + (i + 1) + ' —\n' + rows.join('\n'));
+    }
+    return out.join('\n\n');
+  }
+
+  async function readAttachment(f){
+    try{
+      const e = extOf(f.name), type = f.type || '';
+      if (type.startsWith('image/')){
+        if (f.size > 15 * 1024 * 1024){ toast('Картинка больше 15 МБ'); return null; }
+        return await shrink(f, await readB64(f));
+      }
+      if (type === 'application/pdf' || e === 'pdf'){
+        if (f.size > 10 * 1024 * 1024){ toast('PDF больше 10 МБ — слишком большой'); return null; }
+        return { file: true, kind: 'pdf', name: f.name, mime: 'application/pdf', size: f.size, data: await readB64(f) };
+      }
+      let text;
+      if (['docx', 'xlsx', 'pptx'].includes(e)){
+        if (f.size > 30 * 1024 * 1024){ toast('Документ больше 30 МБ'); return null; }
+        text = await officeText(f, e);
+      } else if (['doc', 'xls', 'ppt'].includes(e)){
+        toast('Старый формат .' + e + ' не поддерживается. Сохрани файл как .' + e + 'x или PDF'); return null;
+      } else {
+        if (f.size > 5 * 1024 * 1024){ toast('Текстовый файл больше 5 МБ'); return null; }
+        text = await f.text();
+        if (/\u0000/.test(text.slice(0, 20000))){ toast('«' + f.name + '» — неподдерживаемый формат. Можно: фото, PDF, DOCX, XLSX, PPTX, текст и код'); return null; }
+      }
+      text = (text || '').trim();
+      if (!text){ toast('В файле «' + f.name + '» не нашлось текста'); return null; }
+      const cut = text.length > TEXT_LIMIT;
+      return { file: true, kind: 'text', name: f.name, mime: type, size: f.size, text: cut ? text.slice(0, TEXT_LIMIT) : text, cut: cut || undefined };
+    }catch(err){
+      toast('Не удалось прочитать «' + f.name + '»: ' + (err && err.message || err)); return null;
+    }
+  }
+
+  /* ---------- Озвучка ответов ---------- */
+  const synth = window.speechSynthesis || null;
+  const tts = { msg: null, gen: 0, voices: [] };
+  function loadVoices(){ if (synth) tts.voices = synth.getVoices() || []; }
+  if (synth){ loadVoices(); synth.addEventListener ? synth.addEventListener('voiceschanged', loadVoices) : (synth.onvoiceschanged = loadVoices); }
+  const FEMALE_RE = /female|жен|irina|svetlana|milena|katya|katerina|ekaterina|elena|alena|alyona|darya|daria|dariya|tatyana|olga|maria|anna\b|natasha|google русский|ru-ru-x-dfc|ru-ru-x-ruc|zira|aria|jenny|michelle|samantha|karen|victoria|susan|hazel|libby|sonia|emma|ava|allison|serena|fiona|moira|tessa|kate|google us english|google uk english female/i;
+  const MALE_RE = /\bmale|муж|pavel|dmitry|dmitri|yuri|yury|maxim|ivan|sergey|sergei|alexei|aleksei|artem|nikolai|ru-ru-x-rud|ru-ru-x-ruf|david|mark|guy|george|daniel|fred|tom\b|aaron|arthur|ryan|thomas|oliver|eric|christopher|roger|andrew|brian|google uk english male/i;
+  const genderOf = v => { const n = v.name + ' ' + (v.voiceURI || ''); return FEMALE_RE.test(n) ? 'female' : MALE_RE.test(n) ? 'male' : ''; };
+  function pickVoice(lang, gender){
+    if (!tts.voices.length) loadVoices();
+    const same = tts.voices.filter(v => (v.lang || '').toLowerCase().replace('_', '-').startsWith(lang));
+    const score = v => (genderOf(v) === gender ? 100 : genderOf(v) ? -100 : 0) + (/natural|online|neural|premium|enhanced/i.test(v.name) ? 10 : 0) + (v.localService ? 1 : 0);
+    const best = same.sort((a, b) => score(b) - score(a))[0] || null;
+    return { voice: best, exact: !!best && genderOf(best) === gender };
+  }
+  function speechClean(t, ru){
+    return (t || '')
+      .replace(/```[\s\S]*?(```|$)/g, ru ? ' Фрагмент кода пропущен. ' : ' Code block skipped. ')
+      .replace(/!\[[^\]]*\]\([^)]*\)/g, ' ')
+      .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+      .replace(/https?:\/\/\S+/g, ru ? ' ссылка ' : ' link ')
+      .replace(/`([^`]*)`/g, '$1')
+      .replace(/^\s*\|?[\s:|-]+\|[\s:|-]*$/gm, ' ')
+      .replace(/\|/g, ', ')
+      .replace(/^\s{0,3}(#{1,6}|>|[-*+]|\d+[.)])\s+/gm, '')
+      .replace(/[*_~#>]+/g, '')
+      .replace(/[ \t]+/g, ' ')
+      .trim();
+  }
+  function chunks(text){
+    const out = []; let buf = '';
+    const parts = text.match(/[^.!?…\n]+[.!?…]*[\s\n]*|\n+/g) || [text];
+    for (let s of parts){
+      s = s.replace(/\s+/g, ' ');
+      while (s.length > 220){ let cutAt = s.lastIndexOf(', ', 220); if (cutAt < 80) cutAt = s.lastIndexOf(' ', 220); if (cutAt < 80) cutAt = 220; if (buf.trim()) out.push(buf.trim()); buf = ''; out.push(s.slice(0, cutAt + 1).trim()); s = s.slice(cutAt + 1); }
+      if ((buf + s).length > 220){ if (buf.trim()) out.push(buf.trim()); buf = s; } else buf += s;
+    }
+    if (buf.trim()) out.push(buf.trim());
+    return out.filter(x => /[\p{L}\p{N}]/u.test(x));
+  }
+  function relabelTts(){
+    document.querySelectorAll('[data-act="tts"].on').forEach(b => { if (!tts.msg){ b.classList.remove('on'); b.textContent = '🔊 Озвучить'; } });
+  }
+  function stopSpeak(){
+    tts.msg = null; tts.gen++;
+    if (synth) try{ synth.cancel(); }catch(_){}
+    relabelTts();
+  }
+  function speak(text, onEnd){
+    if (!synth) return;
+    const gen = ++tts.gen;
+    const ru = (text.match(/[а-яё]/gi) || []).length >= (text.match(/[a-z]/gi) || []).length * 0.3;
+    const lang = ru ? 'ru' : 'en';
+    const gender = voiceGender();
+    const { voice, exact } = pickVoice(lang, gender);
+    const list = chunks(speechClean(text, ru));
+    if (!list.length){ onEnd && onEnd(); return; }
+    // если на устройстве нет голоса нужного пола — меняем высоту тона
+    const pitch = exact ? 1 : (gender === 'female' ? 1.25 : 0.72);
+    let i = 0;
+    const next = () => {
+      if (gen !== tts.gen) return;
+      if (i >= list.length){ onEnd && onEnd(); return; }
+      const u = new SpeechSynthesisUtterance(list[i++]);
+      if (voice) u.voice = voice;
+      u.lang = voice ? voice.lang : (ru ? 'ru-RU' : 'en-US');
+      u.pitch = pitch; u.rate = 1;
+      u.onend = next;
+      u.onerror = e => { if (gen !== tts.gen) return; if (e.error === 'interrupted' || e.error === 'canceled') return; next(); };
+      synth.speak(u);
+    };
+    try{ synth.cancel(); }catch(_){}
+    if (synth.paused) try{ synth.resume(); }catch(_){}
+    setTimeout(next, 60);
+  }
+  // Chrome на компьютере иногда «засыпает» на длинной речи — подталкиваем его
+  setInterval(() => { if (synth && tts.msg && synth.speaking && !synth.paused && !/Android|iPhone|iPad/i.test(navigator.userAgent)){ synth.pause(); synth.resume(); } }, 10000);
+  function speakToggle(m, btn){
+    if (!synth){ toast('Этот браузер не умеет озвучивать текст. Открой сайт в Chrome.'); return; }
+    if (tts.msg === m){ stopSpeak(); return; }
+    stopSpeak();
+    tts.msg = m; btn.textContent = '⏹ Стоп'; btn.classList.add('on');
+    speak(m.text || '', () => { if (tts.msg === m){ tts.msg = null; relabelTts(); } });
+  }
+  $('testVoice').onclick = () => {
+    if (!synth){ toast('Этот браузер не умеет озвучивать текст. Открой сайт в Chrome.'); return; }
+    const g = (document.querySelector('input[name="voiceGender"]:checked') || {}).value || 'male';
+    const prev = ST.getItem(LS.voice); ST.setItem(LS.voice, g);
+    stopSpeak();
+    speak(g === 'female' ? 'Привет! Я Нуб Мастер Эй Ай. Я готова помочь тебе с любым вопросом.' : 'Привет! Я Нуб Мастер Эй Ай. Я готов помочь тебе с любым вопросом.');
+    if (prev) ST.setItem(LS.voice, prev); else ST.removeItem(LS.voice);
+  };
 
   /* ---------- Image generation ---------- */
   const imageGenModal = $('imageGenModal');
@@ -932,11 +1293,19 @@ service cloud.firestore {
 
   /* ---------- Gemini API ---------- */
   function buildContents(messages){
-    let budget = 6e6; const ok = new Set();
-    for (let i = messages.length - 1; i >= 0; i--){ const sz = (messages[i].images || []).reduce((n, x) => n + x.data.length, 0); if (sz && sz <= budget){ budget -= sz; ok.add(messages[i]); } }
+    let budget = 14e6; const ok = new Set();
+    const heavy = m => (m.images || []).reduce((n, x) => n + x.data.length, 0) + (m.files || []).reduce((n, f) => n + (f.kind === 'pdf' && f.data ? f.data.length : 0), 0);
+    for (let i = messages.length - 1; i >= 0; i--){ const sz = heavy(messages[i]); if (sz && sz <= budget){ budget -= sz; ok.add(messages[i]); } }
     return messages.filter(m => !m.error && m.text !== undefined).map(m => {
       const parts = [];
-      (ok.has(m) && m.role === 'user' ? m.images : []).forEach(img => parts.push({ inline_data: { mime_type: img.mime, data: img.data } }));
+      if (ok.has(m) && m.role === 'user'){
+        (m.images || []).forEach(img => parts.push({ inline_data: { mime_type: img.mime, data: img.data } }));
+        (m.files || []).forEach(f => { if (f.kind === 'pdf' && f.data) parts.push({ inline_data: { mime_type: 'application/pdf', data: f.data } }); });
+      }
+      (m.files || []).forEach(f => {
+        if (f.kind === 'text' && f.text) parts.push({ text: fileText(f) });
+        else if (!(ok.has(m) && f.data)) parts.push({ text: '📎 (Ранее был приложен файл «' + f.name + '», но сейчас его содержимое недоступно.)' });
+      });
       if (m.text) parts.push({ text: m.text });
       return { role: m.role === 'user' ? 'user' : 'model', parts };
     }).filter(c => c.parts.length);
@@ -978,7 +1347,7 @@ service cloud.firestore {
 
     try{
       if (model.startsWith('openrouter:')){
-        const history = c.messages.slice(0,-1).filter(m=>!m.error && m.text).map(m=>({role:m.role==='user'?'user':'assistant',content:m.text}));
+        const history = c.messages.slice(0,-1).filter(m=>!m.error && (m.text || (m.files||[]).length)).map(m=>({role:m.role==='user'?'user':'assistant',content:fullText(m)})).filter(m=>m.content);
         history.unshift({role:'system',content:getSystemPrompt()});
         const res=await fetchRetry(content, 'https://openrouter.ai/api/v1/chat/completions',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+openRouterKey,'HTTP-Referer':location.origin,'X-Title':'Noob Master.AI'},body:JSON.stringify({model:model.slice(11),messages:history,stream:true}),signal:controller.signal});
         if(!res.ok){
@@ -1068,15 +1437,17 @@ service cloud.firestore {
     const selectedModel = $('model').value;
     if (selectedModel.startsWith('openrouter:') && !openRouterKey){ openKey(); toast('Добавь бесплатный API-ключ OpenRouter в настройках'); return; }
     if (!selectedModel.startsWith('openrouter:') && !apiKey){ openKey(); toast('Для Gemini нужен API-ключ Google AI Studio'); return; }
-    if (selectedModel.startsWith('openrouter:') && attachments.length){ toast('Изображения в этой версии отправляются через Gemini — выбери Gemini'); return; }
+    if (selectedModel.startsWith('openrouter:') && attachments.some(a => !a.file || a.kind === 'pdf')){ toast('Фото и PDF разбирает только Gemini — выбери модель Gemini сверху ↑'); return; }
     let c = cur();
     if (!c){
-      c = { id: uid(), title: (text || 'Изображение').slice(0,40), messages: [] };
+      c = { id: uid(), title: (text || (attachments.find(a => a.file) || {}).name || 'Изображение').slice(0,40), messages: [] };
       chats.unshift(c); currentId = c.id;
     } else {
       chats = [c, ...chats.filter(x=>x.id!==c.id)];
     }
-    c.messages.push({ role:'user', text, images: attachments.length ? attachments : undefined });
+    const imgs = attachments.filter(a => !a.file), files = attachments.filter(a => a.file).map(a => { const o = { ...a }; delete o.file; return o; });
+    const um = { role:'user', text }; if (imgs.length) um.images = imgs; if (files.length) um.files = files;
+    c.messages.push(um);
     inp.value=''; inp.style.height='auto'; attachments=[]; renderPreview();
     save(); renderAll();
     await ask();
@@ -1109,7 +1480,7 @@ service cloud.firestore {
 
   var cloud = { auth:null, db:null, user:null, ready:false, unsubChats:null, unsubProfile:null, profileLoaded:false, dirty:new Set(), deleted:new Set(), timer:null };
   const sigs = new Map();
-  const sigOf = c => JSON.stringify([c.title, c.messages.map(m => [m.role, m.text || '', !!m.error, (m.images || []).length])]);
+  const sigOf = c => JSON.stringify([c.title, c.messages.map(m => [m.role, m.text || '', !!m.error, (m.images || []).length, (m.files || []).map(f => f.name)])]);
   const userRef = () => cloud.db.collection('users').doc(cloud.user.uid);
 
   function setSync(state, text){
@@ -1136,12 +1507,22 @@ service cloud.firestore {
       if (m.error) o.error = true;
       if (m.images && m.images.length) o.images = m.images.map(i => ({ mime: i.mime, data: i.data }));
       if (m.imagesOmitted) o.imagesOmitted = m.imagesOmitted;
+      if (m.files && m.files.length) o.files = m.files.map(f => {
+        const r = { name: f.name || 'файл', kind: f.kind || 'text', mime: f.mime || '', size: f.size || 0 };
+        if (f.cut) r.cut = true;
+        if (f.kind === 'pdf' && f.data) r.data = f.data; else if (f.kind !== 'pdf' && f.text) r.text = f.text; else r.omitted = true;
+        return r;
+      });
       return o;
     });
     const doc = { title: c.title || 'Чат', updated: c.updated || Date.now(), messages: msgs };
-    if (JSON.stringify(doc).length > 900000){
-      doc.messages = msgs.map(m => { if (!m.images) return m; const r = { ...m }; delete r.images; r.imagesOmitted = m.images.length; return r; });
+    const tooBig = () => new TextEncoder().encode(JSON.stringify(doc)).length > 950000;
+    const strip = test => { doc.messages = doc.messages.map(m => !m.files ? m : { ...m, files: m.files.map(f => { if (!test(f)) return f; const r = { ...f }; delete r.data; delete r.text; r.omitted = true; return r; }) }); };
+    if (tooBig()) strip(f => f.kind === 'pdf' && f.data);
+    if (tooBig()){
+      doc.messages = doc.messages.map(m => { if (!m.images) return m; const r = { ...m }; delete r.images; r.imagesOmitted = m.images.length; return r; });
     }
+    if (tooBig()) strip(f => f.text);
     return doc;
   }
   function cloudTrack(){
@@ -1174,8 +1555,8 @@ service cloud.firestore {
   }
   function persistLocal(){ /* чаты в браузере не сохраняются */ }
 
-  const PROFILE_FIELDS = [['gemini', 'key'], ['openrouter', 'openrouter'], ['openai', 'openai'], ['sys', 'sys']];
-  function getField(f){ return f === 'gemini' ? apiKey : f === 'openrouter' ? openRouterKey : f === 'openai' ? openAIKey : (ST.getItem(LS.sys) || ''); }
+  const PROFILE_FIELDS = [['gemini', 'key'], ['openrouter', 'openrouter'], ['openai', 'openai'], ['sys', 'sys'], ['theme', 'theme'], ['voice', 'voice']];
+  function getField(f){ return f === 'gemini' ? apiKey : f === 'openrouter' ? openRouterKey : f === 'openai' ? openAIKey : (ST.getItem(LS[PROFILE_FIELDS.find(x => x[0] === f)[1]]) || ''); }
   function setField(f, v){
     if (f === 'gemini') apiKey = v; else if (f === 'openrouter') openRouterKey = v; else if (f === 'openai') openAIKey = v;
     const k = LS[PROFILE_FIELDS.find(x => x[0] === f)[1]];
@@ -1186,11 +1567,11 @@ service cloud.firestore {
     PROFILE_FIELDS.forEach(([f]) => {
       const local = getField(f), has = typeof d[f] === 'string';
       if (has && (d[f] || !first)){
-        if (d[f] !== local){ if (f === 'gemini' && !local) ST.removeItem(LS.model); setField(f, d[f]); if (f === 'gemini') geminiChanged = true; if (d[f] && f !== 'sys') inserted = true; }
+        if (d[f] !== local){ if (f === 'gemini' && !local) ST.removeItem(LS.model); setField(f, d[f]); if (f === 'gemini') geminiChanged = true; if (d[f] && !['sys', 'theme', 'voice'].includes(f)) inserted = true; }
       } else if (first && local){ upload[f] = local; }
     });
     if (Object.keys(upload).length) userRef().set({ ...upload, updated: Date.now() }, { merge: true }).catch(() => {});
-    updateKeyUI();
+    updateKeyUI(); applyTheme();
     if (geminiChanged) loadModels();
     if (inserted) toast('Ключи подставлены из аккаунта Google ✅');
     if (!busy) renderAll();
@@ -1213,6 +1594,14 @@ service cloud.firestore {
       const messages = (d.messages || []).map((m, i) => {
         const o = { role: m.role, text: m.text || '' };
         if (m.error) o.error = true;
+        if (m.files && m.files.length){
+          const lm = local && local.messages[i];
+          o.files = m.files.map((f, j) => {
+            if (!f.omitted) return f;
+            const lf = lm && lm.role === m.role && (lm.text || '') === o.text && (lm.files || [])[j];
+            return lf && lf.name === f.name && (lf.data || lf.text) ? lf : f;
+          });
+        }
         if (m.images && m.images.length) o.images = m.images;
         else if (m.imagesOmitted){
           const lm = local && local.messages[i];
@@ -1235,7 +1624,7 @@ service cloud.firestore {
 
   function clearLocalData(){
     chats = []; currentId = null; apiKey = ''; openRouterKey = ''; openAIKey = '';
-    [LS.key, LS.openrouter, LS.openai, LS.sys].forEach(k => ST.removeItem(k));
+    [LS.key, LS.openrouter, LS.openai, LS.sys, LS.theme, LS.voice].forEach(k => ST.removeItem(k));
     sigs.clear(); cloud.dirty.clear(); cloud.deleted.clear();
   }
 
@@ -1314,7 +1703,7 @@ service cloud.firestore {
     onSignedOut();
     try{ await cloud.auth.signOut(); }catch(_){}
     clearLocalData(); ST.removeItem(LS.owner); ST.removeItem(LS.model);
-    fillModels(); updateKeyUI(); renderAll(); toast('Ты вышел из аккаунта');
+    stopSpeak(); fillModels(); updateKeyUI(); applyTheme(); renderAll(); toast('Ты вышел из аккаунта');
   };
   window.addEventListener('pagehide', () => { if (cloud.timer) cloudFlush(); });
   window.addEventListener('beforeunload', e => {
@@ -1323,6 +1712,7 @@ service cloud.firestore {
   });
 
   /* ---------- init ---------- */
+  applyTheme();
   showAccount(null);
   updateKeyUI();
   if (currentId && !cur()) currentId = null;
