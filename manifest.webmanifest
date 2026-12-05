@@ -1,0 +1,15 @@
+{
+  "name": "Noob Master.AI 4.3",
+  "short_name": "Noob Master",
+  "description": "ИИ-помощник с локальным Workspace, офлайн-справочником, библиотекой промптов и менеджером локальной модели",
+  "lang": "ru",
+  "start_url": "./Noob-Master-AI-4.3.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0b0d17",
+  "theme_color": "#0b0d17",
+  "icons": [
+    {"src":"./icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}
+  ]
+}
