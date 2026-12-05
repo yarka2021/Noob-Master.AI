@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>Noob Master.AI 4.1</title>
+<title>Noob Master.AI 4.4</title>
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <link rel="manifest" href="./manifest.webmanifest">
 <meta name="theme-color" content="#0b0d17">
@@ -515,6 +515,221 @@ body.light .sidebar{background:linear-gradient(180deg,#fff,#f2f4ff)!important}bo
 /* Workspace extended modules */
 .ws-tree{padding:14px;background:var(--bg);border:1px solid var(--border);border-radius:12px;line-height:1.9;white-space:pre-wrap;overflow-wrap:anywhere}.ws-tree .ws-node{display:block;padding:3px 8px;border-left:2px solid var(--accent);margin:4px 0 4px 12px;background:var(--panel2);border-radius:0 8px 8px 0}.ws-diff{display:grid;grid-template-columns:1fr 1fr;gap:8px}.ws-diff del{background:rgba(255,92,122,.14);text-decoration:line-through}.ws-diff ins{background:rgba(61,220,151,.14);text-decoration:none}.ws-swatch{height:56px;border-radius:10px;border:1px solid var(--border);display:flex;align-items:end;padding:6px;color:#fff;text-shadow:0 1px 3px #000;font:11px monospace}.ws-progress{height:7px;background:var(--bg);border-radius:20px;overflow:hidden;margin-top:7px}.ws-progress span{display:block;height:100%;background:var(--ok)}
 @media(max-width:700px){.ws-diff{grid-template-columns:1fr}}
+
+
+/* NOOB MASTER.AI 4.4 — RESPONSIVE LAYOUT PATCH
+   Fixes narrow screens, wrapping toolbar actions and composer overflow. */
+html, body {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+body { overflow: hidden; }
+.main, .messages, .composer, .wrap, .box { min-width: 0; }
+.messages { overflow-x: hidden; }
+.wrap { width: 100%; }
+.bubble, .msg, .msg.user .bubble, .codebox, .ws-card,
+.workspace-body, .studio-modal, .toolbox-modal {
+  min-width: 0;
+  max-width: 100%;
+}
+.bubble, .ws-item, .ws-preview, .ws-tree {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+.bubble pre, .codebox pre { max-width: 100%; overflow-x: auto; }
+.bubble img, .bubble video, .bubble iframe { max-width: 100%; }
+select, input, textarea { max-width: 100%; }
+
+@media (min-width: 801px) and (max-width: 1180px) {
+  .topbar {
+    min-height: 68px;
+    height: auto !important;
+    flex-wrap: wrap;
+    gap: 7px;
+    padding: 10px 14px !important;
+  }
+  .topbar .title { flex: 1 1 150px; min-width: 100px; }
+  .model-select { flex: 0 1 190px; min-width: 130px; }
+  .top-btn, .studio-launch {
+    width: auto;
+    min-width: 36px;
+    min-height: 36px;
+    height: auto;
+    padding: 7px 9px !important;
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 800px) {
+  .topbar {
+    height: auto !important;
+    min-height: 0 !important;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 10px !important;
+  }
+  .menu-btn {
+    display: block;
+    flex: 0 0 36px;
+    width: 36px;
+    min-height: 36px;
+    padding: 4px !important;
+  }
+  .topbar .title {
+    flex: 1 1 calc(100% - 48px);
+    min-width: 0;
+    font-size: 14px;
+    line-height: 36px;
+  }
+  .model-select {
+    order: 2;
+    flex: 1 1 100%;
+    width: 100%;
+    min-width: 0;
+    max-width: 100% !important;
+    min-height: 36px;
+    padding: 7px 10px !important;
+    font-size: 13px;
+  }
+  .topbar .top-btn, .topbar .studio-launch {
+    order: 3;
+    flex: 1 1 auto;
+    width: auto !important;
+    min-width: 0;
+    max-width: 100%;
+    min-height: 36px;
+    height: auto !important;
+    padding: 7px 8px !important;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px !important;
+    line-height: 1.2;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    border-radius: 10px !important;
+  }
+  .messages {
+    padding: 16px 0 !important;
+    overscroll-behavior: contain;
+  }
+  .wrap { padding: 0 12px !important; }
+  .msg { gap: 9px !important; }
+  .msg.user .bubble { max-width: calc(100% - 42px); }
+  .bubble { font-size: 14px !important; }
+  .composer {
+    width: 100%;
+    padding: 8px 9px calc(9px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+  .ai-tools {
+    width: 100%;
+    max-width: 900px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    padding: 0 1px;
+    margin-bottom: 7px;
+  }
+  .ai-tools-label { flex: 0 0 auto; }
+  .ai-mode {
+    flex: 1 1 170px;
+    width: auto;
+    min-width: 0;
+    max-width: 100% !important;
+  }
+  .ai-chip {
+    flex: 0 1 auto;
+    min-width: 0;
+    max-width: 100%;
+    white-space: normal;
+    line-height: 1.25;
+    font-size: 11px !important;
+    padding: 6px 8px !important;
+  }
+  .box {
+    width: 100%;
+    max-width: 900px;
+    padding: 8px !important;
+    border-radius: 16px !important;
+  }
+  .row { min-width: 0; gap: 5px; }
+  textarea#input {
+    flex: 1 1 0;
+    width: 0;
+    min-width: 0;
+    max-width: none;
+    font-size: 16px !important;
+  }
+  .icon-btn {
+    flex: 0 0 36px;
+    width: 36px !important;
+    height: 36px !important;
+    min-width: 36px;
+    border-radius: 11px !important;
+  }
+  .hint { font-size: 10px; line-height: 1.35; }
+  .suggest { grid-template-columns: 1fr !important; }
+  .overlay { padding: 8px; }
+  .modal, .studio-modal, .image-gen-modal, .workspace-modal {
+    width: 100% !important;
+    max-width: 100% !important;
+    max-height: calc(100dvh - 16px) !important;
+    border-radius: 16px !important;
+    padding: 16px !important;
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+  .workspace-modal { padding: 0 !important; }
+  .workspace-body { padding: 11px; }
+  .studio-tabs, .workspace-tabs, .gen-examples {
+    max-width: 100%;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+  }
+  .btns { gap: 7px; }
+  .btns .btn { flex: 1 1 auto; min-width: 0; }
+  .ws-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ws-editor { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 480px) {
+  .topbar { gap: 5px; padding: 7px 8px !important; }
+  .topbar .top-btn, .topbar .studio-launch {
+    flex-basis: calc(33.333% - 4px);
+    font-size: 10px !important;
+    padding: 7px 5px !important;
+  }
+  .topbar .title { font-size: 13px; }
+  .ai-tools-label { font-size: 10px; }
+  .ai-chip { font-size: 10px !important; }
+  .welcome { padding: 30px 12px 18px !important; }
+  .welcome .big-logo { width: 76px !important; height: 76px !important; }
+  .welcome h2 { font-size: clamp(22px, 7vw, 28px) !important; }
+  .welcome p { font-size: 13px !important; margin-bottom: 18px !important; }
+  .suggest button { min-height: 0 !important; padding: 12px !important; }
+  .ws-grid { grid-template-columns: 1fr; }
+  .ws-diff { grid-template-columns: 1fr; }
+  .ws-item { flex-direction: column; }
+  .ws-item-actions { width: 100%; }
+  .gen-grid { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 350px) {
+  .topbar .top-btn, .topbar .studio-launch {
+    flex-basis: calc(50% - 3px);
+  }
+  .icon-btn {
+    flex-basis: 33px;
+    width: 33px !important;
+    min-width: 33px;
+    height: 33px !important;
+  }
+  .box { padding: 6px !important; }
+}
 
 </style>
 </head>
